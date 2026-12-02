@@ -1,0 +1,59 @@
+name: Build Plugin Registry
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "plugins/**"
+      - "scripts/build_registry.py"
+      - ".github/workflows/build-registry.yml"
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "plugins/**"
+      - "scripts/build_registry.py"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-registry-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build-registry:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Validate plugins (PR dry-run)
+        if: github.event_name == 'pull_request'
+        run: python3 scripts/build_registry.py --check
+
+      - name: Build packages and update registry.json
+        if: github.event_name != 'pull_request'
+        run: python3 scripts/build_registry.py
+
+      - name: Commit and push updated registry & zip packages
+        if: github.event_name != 'pull_request'
+        run: |
+          if [ -z "$(git status --porcelain registry.json dist/)" ]; then
+            echo "No changes to registry.json or dist/."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add registry.json dist/
+          git commit -m "chore(registry): update plugin index and packages [skip ci]"
+          git push

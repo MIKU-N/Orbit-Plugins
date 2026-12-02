@@ -1,0 +1,1075 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <link rel="stylesheet" href="/api/sdk/orbit-plugin.css" />
+  <script src="/api/sdk/orbit-plugin.js"></script>
+  <style>
+    .wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      padding: 2px;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      min-height: 24px;
+    }
+
+    .room-info {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+      flex: 1;
+    }
+
+    .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      background: var(--ink-subtle);
+      transition: background-color 200ms ease, box-shadow 200ms ease;
+    }
+    .dot.ok {
+      background: var(--ok);
+      box-shadow: 0 0 0 3px color-mix(in srgb, var(--ok) 22%, transparent);
+    }
+    .dot.warn {
+      background: var(--warn);
+      box-shadow: 0 0 0 3px color-mix(in srgb, var(--warn) 22%, transparent);
+    }
+    .dot.err {
+      background: var(--danger);
+      box-shadow: 0 0 0 3px color-mix(in srgb, var(--danger) 22%, transparent);
+    }
+    .dot.busy {
+      background: var(--brand);
+      animation: pulse 1s ease-in-out infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 0.4; transform: scale(0.9); }
+      50% { opacity: 1; transform: scale(1.15); }
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    .room-title {
+      font-size: 12px;
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .room-select {
+      max-width: 170px;
+      height: 22px;
+      padding: 0 6px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--glass-border);
+      background: var(--pill-bg);
+      color: var(--ink);
+      font-size: 11px;
+      font-weight: 600;
+      outline: none;
+      cursor: pointer;
+    }
+    .room-select option {
+      background: #1e293b;
+      color: #f8fafc;
+    }
+    :root[data-theme="light"] .room-select option {
+      background: #ffffff;
+      color: #0f172a;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      padding: 1.5px 6px;
+      border-radius: 999px;
+      font-size: 10px;
+      font-weight: 600;
+      line-height: 1.3;
+      white-space: nowrap;
+      flex-shrink: 0;
+      border: 1px solid transparent;
+    }
+    .badge.ok {
+      color: var(--ok);
+      background: color-mix(in srgb, var(--ok) 14%, transparent);
+      border-color: color-mix(in srgb, var(--ok) 28%, transparent);
+    }
+    .badge.warn {
+      color: var(--warn);
+      background: color-mix(in srgb, var(--warn) 15%, transparent);
+      border-color: color-mix(in srgb, var(--warn) 30%, transparent);
+    }
+    .badge.danger {
+      color: var(--danger);
+      background: color-mix(in srgb, var(--danger) 15%, transparent);
+      border-color: color-mix(in srgb, var(--danger) 30%, transparent);
+    }
+    .badge.neutral {
+      color: var(--ink-muted);
+      background: var(--pill-bg);
+      border-color: var(--glass-border);
+    }
+
+    .actions {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      flex-shrink: 0;
+    }
+
+    .icon-btn {
+      height: 24px;
+      padding: 0 7px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--glass-border);
+      background: var(--pill-bg);
+      color: var(--ink-muted);
+      font-size: 11px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      cursor: pointer;
+    }
+    .icon-btn:hover {
+      color: var(--ink);
+      background: var(--pill-hover);
+      border-color: var(--glass-border-hover);
+    }
+    .icon-btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+    .spinning {
+      animation: spin 0.85s linear infinite;
+    }
+
+    .meters-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+    .meters-grid.single {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .meter-card {
+      padding: 10px 11px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      min-width: 0;
+    }
+    .meter-card.span-full {
+      grid-column: 1 / -1;
+    }
+
+    .meter-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .meter-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--ink-muted);
+      min-width: 0;
+    }
+    .meter-label span {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    :root[data-cardless="true"] .meter-label {
+      color: var(--hero-ink-muted);
+    }
+
+    .meter-ico {
+      width: 20px;
+      height: 20px;
+      border-radius: 6px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .meter-ico.elec {
+      color: #f59e0b;
+      background: rgba(245, 158, 11, 0.16);
+    }
+    .meter-ico.cold {
+      color: #38bdf8;
+      background: rgba(56, 189, 248, 0.16);
+    }
+    .meter-ico.hot {
+      color: #fb7185;
+      background: rgba(251, 113, 133, 0.16);
+    }
+    :root[data-theme="light"] .meter-ico.elec {
+      color: #d97706;
+      background: rgba(217, 119, 6, 0.13);
+    }
+    :root[data-theme="light"] .meter-ico.cold {
+      color: #0284c7;
+      background: rgba(2, 132, 199, 0.13);
+    }
+    :root[data-theme="light"] .meter-ico.hot {
+      color: #e11d48;
+      background: rgba(225, 29, 72, 0.13);
+    }
+
+    .meter-value-row {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .meter-value {
+      display: inline-flex;
+      align-items: baseline;
+      gap: 4px;
+      line-height: 1.1;
+    }
+    .meter-num {
+      font-size: 22px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      font-variant-numeric: tabular-nums;
+    }
+    .meter-card.span-full .meter-num {
+      font-size: 26px;
+    }
+    .meter-unit {
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--ink-muted);
+    }
+
+    .meter-meta {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 5px 10px;
+      font-size: 10.5px;
+      color: var(--ink-muted);
+      font-variant-numeric: tabular-nums;
+    }
+    :root[data-cardless="true"] .meter-meta {
+      color: var(--hero-ink-muted);
+    }
+
+    .telemetry-strip {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 6px;
+      margin-top: 2px;
+      padding-top: 7px;
+      border-top: 1px solid var(--glass-border);
+    }
+    .tele-cell {
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+      min-width: 0;
+    }
+    .tele-k {
+      font-size: 10px;
+      color: var(--ink-subtle);
+    }
+    .tele-v {
+      font-size: 11.5px;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    :root[data-cardless="true"] .tele-k {
+      color: var(--hero-ink-muted);
+    }
+
+    .notice-box {
+      padding: 12px;
+      border-radius: var(--radius-lg);
+      background: var(--pill-bg);
+      border: 1px solid var(--glass-border);
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+    .notice-title {
+      font-size: 12px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .notice-desc {
+      font-size: 11px;
+      color: var(--ink-muted);
+      line-height: 1.5;
+    }
+    .notice-err {
+      padding: 7px 9px;
+      border-radius: var(--radius-sm);
+      background: color-mix(in srgb, var(--danger) 12%, transparent);
+      border: 1px solid color-mix(in srgb, var(--danger) 28%, transparent);
+      color: var(--danger);
+      font-size: 11px;
+      line-height: 1.45;
+      word-break: break-word;
+    }
+
+    .primary-btn {
+      align-self: flex-start;
+      height: 27px;
+      padding: 0 11px;
+      border: 0;
+      border-radius: var(--radius-sm);
+      background: var(--brand-solid);
+      color: #ffffff;
+      font-size: 11px;
+      font-weight: 500;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .primary-btn:hover {
+      filter: brightness(1.08);
+    }
+
+    .footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 10.5px;
+      color: var(--ink-subtle);
+      padding: 0 2px;
+    }
+    :root[data-cardless="true"] .footer {
+      color: var(--hero-ink-muted);
+    }
+
+    .link-btn {
+      border: 0;
+      background: transparent;
+      color: inherit;
+      font-size: 10.5px;
+      padding: 2px 4px;
+      border-radius: 4px;
+      cursor: pointer;
+      opacity: 0.85;
+    }
+    .link-btn:hover {
+      opacity: 1;
+      background: var(--hover-bg);
+      color: var(--ink);
+    }
+
+    .skeleton-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+    .skeleton-card {
+      height: 68px;
+      border-radius: var(--radius-lg);
+      background: var(--pill-bg);
+      border: 1px solid var(--glass-border);
+      animation: pulse 1.3s ease-in-out infinite;
+    }
+    .skeleton-card.full {
+      grid-column: 1 / -1;
+      height: 82px;
+    }
+  </style>
+</head>
+<body>
+  <div id="root" class="wrap"></div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      var sdk = window.OrbitPluginSDK;
+      var rootEl = document.getElementById('root');
+
+      var KV_TOKEN = 'auth_token';
+      var KV_PHONE = 'last_phone';
+      var KV_SNAPSHOT = 'snapshot';
+      var KV_HOUSE_IDX = 'selected_house_idx';
+
+      var app = {
+        config: {},
+        loading: false,
+        needsSetup: false,
+        error: '',
+        snapshot: null,
+        selectedHouseIdx: 0,
+        fromCache: false,
+        authMode: '',
+        timerId: null,
+        initialized: false,
+        lastKnownPhone: null
+      };
+
+      var ICONS = {
+        zap: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>',
+        drop: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg>',
+        flame: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></svg>',
+        refresh: '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>'
+      };
+
+      function escHtml(val) {
+        return String(val == null ? '' : val)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function numOrNull(v) {
+        if (v === null || v === undefined || v === '') return null;
+        var n = Number(v);
+        return Number.isFinite(n) ? n : null;
+      }
+
+      function fmtNum(n, digits) {
+        if (n === null || n === undefined || !Number.isFinite(n)) return '--';
+        var d = typeof digits === 'number' ? digits : 2;
+        return n.toFixed(d);
+      }
+
+      function fmtTime(ts) {
+        if (!ts) return '';
+        var d = new Date(ts);
+        if (Number.isNaN(d.getTime())) return '';
+        var hh = String(d.getHours()).padStart(2, '0');
+        var mm = String(d.getMinutes()).padStart(2, '0');
+        return hh + ':' + mm;
+      }
+
+      function getRefreshMinutes() {
+        var n = Number(app.config.refresh_minutes);
+        if (!Number.isFinite(n) || n <= 0) return 30;
+        return Math.max(5, Math.min(720, Math.round(n)));
+      }
+
+      function getLowKwhWarn() {
+        var n = Number(app.config.low_kwh_warn);
+        return Number.isFinite(n) && n >= 0 ? n : 20;
+      }
+
+      function getLowWaterWarn() {
+        var n = Number(app.config.low_water_warn);
+        return Number.isFinite(n) && n >= 0 ? n : 5;
+      }
+
+      function getConfiguredPhone() {
+        return String(app.config.phone || '').trim();
+      }
+
+      function parseJwtExp(token) {
+        if (typeof token !== 'string') return null;
+        var parts = token.split('.');
+        if (parts.length < 2) return null;
+        try {
+          var b64 = parts[1].replace(/-/g, '+').replace(/_/g, '/');
+          while (b64.length % 4) b64 += '=';
+          var json = JSON.parse(atob(b64));
+          var exp = Number(json && json.exp);
+          return Number.isFinite(exp) ? exp : null;
+        } catch (_) {
+          return null;
+        }
+      }
+
+      function isTokenExpiringSoon(token, marginSec) {
+        if (!token) return true;
+        var exp = parseJwtExp(token);
+        if (!exp) return false;
+        var nowSec = Math.floor(Date.now() / 1000);
+        return exp - nowSec <= (marginSec || 300);
+      }
+
+      function extractToken(res) {
+        if (!res) return '';
+        if (typeof res === 'string') return res.trim();
+        if (typeof res.data === 'string' && res.data.trim()) return res.data.trim();
+        var d = res.data || {};
+        return String(d.token || d.access_token || d.accessToken || res.token || res.access_token || '').trim();
+      }
+
+      function isAuthFailure(err, res) {
+        if (err && err.status === 401) return true;
+        var payload = res || (err && err.data) || null;
+        if (payload && typeof payload === 'object') {
+          var code = String(payload.code || '').toUpperCase();
+          var msg = String(payload.message || payload.msg || payload.error || '').toLowerCase();
+          if (code === '401' || code === 'UNAUTHORIZED' || code === 'TOKEN_EXPIRED' || code === 'TOKEN_INVALID' || code === 'NOT_LOGIN') {
+            return true;
+          }
+          if (msg.indexOf('token') !== -1 || msg.indexOf('未登录') !== -1 || msg.indexOf('过期') !== -1 || msg.indexOf('失效') !== -1 || msg.indexOf('unauthorized') !== -1) {
+            return true;
+          }
+        }
+        return false;
+      }
+
+      function isMissingConfigError(err) {
+        if (!err) return false;
+        if (err.status === 400) {
+          var msg = String(err.message || '');
+          if (msg.indexOf('尚未配置') !== -1 || msg.indexOf('所需参数') !== -1) return true;
+        }
+        return false;
+      }
+
+      function parseHouses(res) {
+        var rawRecords = [];
+        if (res && res.data && Array.isArray(res.data.records)) {
+          rawRecords = res.data.records;
+        } else if (res && Array.isArray(res.records)) {
+          rawRecords = res.records;
+        } else if (res && Array.isArray(res.data)) {
+          rawRecords = res.data;
+        }
+
+        return rawRecords.map(function (rec, idx) {
+          var community = rec.communityName || rec.projectName || '';
+          var house = rec.houseName || rec.roomName || rec.roomNo || rec.address || '';
+          var title = [community, house].filter(Boolean).join(' · ') || ('房间 #' + (idx + 1));
+
+          var rawElec = Array.isArray(rec.meterAddForms)
+            ? rec.meterAddForms
+            : (Array.isArray(rec.meterList) ? rec.meterList : []);
+          var elecMeters = rawElec.map(function (m, mIdx) {
+            var id = m.meterId != null ? m.meterId : (m.id != null ? m.id : m.deviceId);
+            return {
+              id: id != null ? String(id) : '',
+              label: m.remarks || m.meterName || m.name || (rawElec.length > 1 ? ('电表 #' + (mIdx + 1)) : '剩余电量'),
+              remaining: numOrNull(m.residualElectricity != null ? m.residualElectricity : (m.remainingElectricity != null ? m.remainingElectricity : m.surplusElectricity)),
+              total: numOrNull(m.electricEnergy != null ? m.electricEnergy : m.totalElectricity),
+              voltage: numOrNull(m.voltage),
+              current: numOrNull(m.electricity != null ? m.electricity : m.current),
+              power: null,
+              sn: m.sn || m.meterNo || '',
+              powerOn: resolveSwitchState(m)
+            };
+          });
+
+          var rawWater = Array.isArray(rec.waterAddForms)
+            ? rec.waterAddForms
+            : (Array.isArray(rec.waterList) ? rec.waterList : []);
+          var waterMeters = rawWater.map(function (w, wIdx) {
+            var remark = String(w.remarks || w.waterName || w.name || '').trim();
+            var isHot = remark.indexOf('热') !== -1 || Number(w.waterType) === 2;
+            var label = remark || (isHot ? '热水余量' : (rawWater.length > 1 ? ('水表 #' + (wIdx + 1)) : '冷水余量'));
+            return {
+              id: String(w.waterId || w.id || wIdx),
+              label: label,
+              isHot: isHot,
+              remaining: numOrNull(
+                w.rechargeTonnage != null ? w.rechargeTonnage
+                  : (w.residualWater != null ? w.residualWater
+                    : (w.surplusWater != null ? w.surplusWater : w.remainingWater))
+              ),
+              total: numOrNull(w.tonnage != null ? w.tonnage : (w.totalWater != null ? w.totalWater : w.waterReading)),
+              sn: w.sn || w.waterNo || ''
+            };
+          });
+
+          return {
+            title: title,
+            elecMeters: elecMeters,
+            waterMeters: waterMeters
+          };
+        });
+      }
+
+      function resolveSwitchState(obj) {
+        if (!obj || typeof obj !== 'object') return null;
+        if (typeof obj.on === 'boolean') return obj.on;
+        if (typeof obj.open === 'boolean') return obj.open;
+        if (obj.switchStatus === 1 || obj.switchStatus === '1' || obj.switchStatus === true) return true;
+        if (obj.switchStatus === 0 || obj.switchStatus === '0' || obj.switchStatus === false) return false;
+        if (obj.status === 'ON' || obj.status === 'on') return true;
+        if (obj.status === 'OFF' || obj.status === 'off') return false;
+        return null;
+      }
+
+      async function performLogin() {
+        var res = await sdk.proxy('login', { method: 'POST' });
+        if (res && res.success === false) {
+          throw new Error(res.message || res.msg || ('登录失败（' + (res.code || 'unknown') + '）'));
+        }
+        var token = extractToken(res);
+        if (!token) {
+          throw new Error((res && (res.message || res.msg)) || '登录响应中未返回有效 Token');
+        }
+        await sdk.kv.set(KV_TOKEN, token);
+        var phone = getConfiguredPhone();
+        if (phone) {
+          await sdk.kv.set(KV_PHONE, phone).catch(function () {});
+        }
+        app.authMode = '账号登录';
+        return token;
+      }
+
+      async function enrichElectricDetails(house) {
+        if (!house || !Array.isArray(house.elecMeters) || house.elecMeters.length === 0) return;
+        await Promise.all(house.elecMeters.map(async function (m) {
+          if (!m.id) return;
+          try {
+            var res = await sdk.proxy('meter', { method: 'GET', query: { id: m.id } });
+            if (!res || res.success === false || !res.data || typeof res.data !== 'object') return;
+            var d = res.data;
+            var rem = numOrNull(d.residualElectricity != null ? d.residualElectricity : d.remainingElectricity);
+            if (rem !== null) m.remaining = rem;
+            var tot = numOrNull(d.electricEnergy != null ? d.electricEnergy : d.totalElectricity);
+            if (tot !== null) m.total = tot;
+            var volt = numOrNull(d.voltage);
+            var curr = numOrNull(d.electricity != null ? d.electricity : d.current);
+            if (volt !== null) m.voltage = volt;
+            if (curr !== null) m.current = curr;
+            if (volt !== null && curr !== null && volt >= 0 && curr >= 0) {
+              m.power = volt * curr;
+            }
+            if (d.sn) m.sn = String(d.sn);
+            var sw = resolveSwitchState(d);
+            if (sw !== null) m.powerOn = sw;
+            if ((d.communityName || d.houseName) && house.title.indexOf('房间 #') === 0) {
+              house.title = [d.communityName, d.houseName].filter(Boolean).join(' · ') || house.title;
+            }
+          } catch (_) {
+            // 实时电表详情为增强项，失败时保留基础余量数据
+          }
+        }));
+      }
+
+      async function fetchData(opts) {
+        opts = opts || {};
+        if (app.loading) return;
+        app.loading = true;
+        app.error = '';
+        app.needsSetup = false;
+        render();
+
+        try {
+          var phone = getConfiguredPhone();
+          var savedTokenRes = await sdk.kv.get(KV_TOKEN).catch(function () { return null; });
+          var savedPhoneRes = await sdk.kv.get(KV_PHONE).catch(function () { return null; });
+          var savedToken = (savedTokenRes && savedTokenRes.found && typeof savedTokenRes.value === 'string')
+            ? savedTokenRes.value.trim()
+            : '';
+          var savedPhone = (savedPhoneRes && savedPhoneRes.found && typeof savedPhoneRes.value === 'string')
+            ? savedPhoneRes.value.trim()
+            : '';
+
+          // 手机号变更或切换为手动 Token 时，清理旧缓存 Token
+          if (opts.forceRelogin || (savedToken && savedPhone && savedPhone !== phone)) {
+            await sdk.kv.delete(KV_TOKEN).catch(function () {});
+            savedToken = '';
+          }
+
+          var didLogin = false;
+          if (phone) {
+            if (!savedToken || isTokenExpiringSoon(savedToken, 300)) {
+              await performLogin();
+              didLogin = true;
+            } else {
+              app.authMode = '账号登录';
+            }
+          } else {
+            app.authMode = '手动 Token';
+          }
+
+          var houseRes;
+          try {
+            houseRes = await sdk.proxy('house', { method: 'GET' });
+            if (houseRes && houseRes.success === false) {
+              if (isAuthFailure(null, houseRes) && phone && !didLogin) {
+                await sdk.kv.delete(KV_TOKEN).catch(function () {});
+                await performLogin();
+                didLogin = true;
+                houseRes = await sdk.proxy('house', { method: 'GET' });
+              }
+            }
+          } catch (err) {
+            if (isAuthFailure(err, null) && phone && !didLogin) {
+              await sdk.kv.delete(KV_TOKEN).catch(function () {});
+              await performLogin();
+              didLogin = true;
+              houseRes = await sdk.proxy('house', { method: 'GET' });
+            } else {
+              throw err;
+            }
+          }
+
+          if (!houseRes || houseRes.success === false) {
+            throw new Error((houseRes && (houseRes.message || houseRes.msg)) || '查询房源水电信息失败');
+          }
+
+          var houses = parseHouses(houseRes);
+          if (app.selectedHouseIdx >= houses.length) {
+            app.selectedHouseIdx = 0;
+          }
+          if (houses[app.selectedHouseIdx]) {
+            await enrichElectricDetails(houses[app.selectedHouseIdx]);
+          }
+
+          app.snapshot = {
+            houses: houses,
+            updatedAt: Date.now()
+          };
+          app.fromCache = false;
+          app.error = '';
+          app.needsSetup = false;
+
+          await sdk.kv.set(KV_SNAPSHOT, app.snapshot).catch(function () {});
+          if (opts.manual) {
+            sdk.toast('水电数据已更新');
+          }
+        } catch (err) {
+          if (isMissingConfigError(err)) {
+            app.needsSetup = true;
+            app.error = '';
+          } else {
+            app.error = (err && err.message) || '查询失败，请稍后重试';
+            if (opts.manual) {
+              sdk.toast(app.error, true);
+            }
+          }
+        } finally {
+          app.loading = false;
+          render();
+        }
+      }
+
+      function scheduleAutoRefresh() {
+        if (app.timerId) {
+          clearInterval(app.timerId);
+          app.timerId = null;
+        }
+        var intervalMs = getRefreshMinutes() * 60 * 1000;
+        app.timerId = setInterval(function () {
+          if (!app.needsSetup) {
+            fetchData({ manual: false });
+          }
+        }, intervalMs);
+      }
+
+      function levelFor(val, warnThreshold) {
+        if (val === null) return { cls: '', badge: '' };
+        if (warnThreshold > 0 && val <= warnThreshold * 0.4) {
+          return { cls: 'danger', badge: '告急' };
+        }
+        if (warnThreshold > 0 && val <= warnThreshold) {
+          return { cls: 'warn', badge: '偏低' };
+        }
+        return { cls: 'ok', badge: '' };
+      }
+
+      function renderElectricCard(m, spanFull) {
+        var lv = levelFor(m.remaining, getLowKwhWarn());
+        var valColor = lv.cls === 'danger' ? 'var(--danger)' : (lv.cls === 'warn' ? 'var(--warn)' : 'var(--ink)');
+        var hasTele = m.voltage !== null || m.current !== null || m.power !== null;
+
+        var badges = '';
+        if (lv.badge) {
+          badges += '<span class="badge ' + lv.cls + '">电量' + lv.badge + '</span>';
+        } else if (m.powerOn === true) {
+          badges += '<span class="badge ok">合闸</span>';
+        } else if (m.powerOn === false) {
+          badges += '<span class="badge danger">断闸</span>';
+        }
+
+        var metaParts = [];
+        if (m.total !== null) metaParts.push('累计 ' + fmtNum(m.total, 1) + ' 度');
+        if (m.sn) metaParts.push('表号 ' + escHtml(m.sn));
+
+        var teleHtml = '';
+        if (hasTele) {
+          teleHtml = ''
+            + '<div class="telemetry-strip">'
+            +   '<div class="tele-cell"><span class="tele-k">实时功率</span><span class="tele-v">' + (m.power !== null ? (Math.round(m.power) + ' W') : '--') + '</span></div>'
+            +   '<div class="tele-cell"><span class="tele-k">电压</span><span class="tele-v">' + (m.voltage !== null ? (fmtNum(m.voltage, 1) + ' V') : '--') + '</span></div>'
+            +   '<div class="tele-cell"><span class="tele-k">电流</span><span class="tele-v">' + (m.current !== null ? (fmtNum(m.current, 2) + ' A') : '--') + '</span></div>'
+            + '</div>';
+        }
+
+        return ''
+          + '<div class="orbit-motion-card meter-card' + (spanFull ? ' span-full' : '') + '">'
+          +   '<div class="meter-head">'
+          +     '<div class="meter-label">'
+          +       '<span class="meter-ico elec">' + ICONS.zap + '</span>'
+          +       '<span>' + escHtml(m.label) + '</span>'
+          +     '</div>'
+          +     badges
+          +   '</div>'
+          +   '<div class="meter-value-row">'
+          +     '<div class="meter-value">'
+          +       '<span class="meter-num" style="color:' + valColor + '">' + fmtNum(m.remaining, 2) + '</span>'
+          +       '<span class="meter-unit">度 (kWh)</span>'
+          +     '</div>'
+          +     (metaParts.length ? '<div class="meter-meta">' + metaParts.join(' · ') + '</div>' : '')
+          +   '</div>'
+          +   teleHtml
+          + '</div>';
+      }
+
+      function renderWaterCard(w, spanFull) {
+        var lv = levelFor(w.remaining, getLowWaterWarn());
+        var valColor = lv.cls === 'danger' ? 'var(--danger)' : (lv.cls === 'warn' ? 'var(--warn)' : 'var(--ink)');
+        var badgeHtml = lv.badge ? '<span class="badge ' + lv.cls + '">余量' + lv.badge + '</span>' : '';
+
+        var metaParts = [];
+        if (w.total !== null) metaParts.push('累计 ' + fmtNum(w.total, 2) + ' 吨');
+        if (w.sn) metaParts.push(escHtml(w.sn));
+
+        return ''
+          + '<div class="orbit-motion-card meter-card' + (spanFull ? ' span-full' : '') + '">'
+          +   '<div class="meter-head">'
+          +     '<div class="meter-label">'
+          +       '<span class="meter-ico ' + (w.isHot ? 'hot' : 'cold') + '">' + (w.isHot ? ICONS.flame : ICONS.drop) + '</span>'
+          +       '<span>' + escHtml(w.label) + '</span>'
+          +     '</div>'
+          +     badgeHtml
+          +   '</div>'
+          +   '<div class="meter-value">'
+          +     '<span class="meter-num" style="color:' + valColor + '">' + fmtNum(w.remaining, 2) + '</span>'
+          +     '<span class="meter-unit">吨</span>'
+          +   '</div>'
+          +   (metaParts.length ? '<div class="meter-meta">' + metaParts.join(' · ') + '</div>' : '')
+          + '</div>';
+      }
+
+      function render() {
+        var houses = (app.snapshot && Array.isArray(app.snapshot.houses)) ? app.snapshot.houses : [];
+        var activeHouse = houses[app.selectedHouseIdx] || null;
+
+        var dotCls = 'dot';
+        if (app.loading) dotCls += ' busy';
+        else if (app.error) dotCls += ' err';
+        else if (app.needsSetup) dotCls += ' warn';
+        else if (activeHouse) dotCls += ' ok';
+
+        var titleHtml;
+        if (houses.length > 1) {
+          var opts = houses.map(function (h, i) {
+            return '<option value="' + i + '"' + (i === app.selectedHouseIdx ? ' selected' : '') + '>' + escHtml(h.title) + '</option>';
+          }).join('');
+          titleHtml = '<select id="houseSelect" class="room-select" aria-label="切换房间">' + opts + '</select>';
+        } else {
+          var titleText = activeHouse
+            ? activeHouse.title
+            : (app.needsSetup ? '等待账号配置' : (app.loading ? '正在同步水电数据...' : '施王智慧房东'));
+          titleHtml = '<span class="room-title">' + escHtml(titleText) + '</span>';
+        }
+
+        var bodyHtml = '';
+
+        if (app.needsSetup && !activeHouse) {
+          bodyHtml = ''
+            + '<div class="notice-box">'
+            +   '<div class="notice-title">尚未配置智慧房东账号</div>'
+            +   '<div class="notice-desc">请前往 <b>设置 → 组件中心 → 施王智慧房东 → 配置</b>，填入手机号与登录密码（密码仅在 Orbit 服务端 MD5 加密发送，不暴露给前端），保存后将自动同步电量与水量。</div>'
+            +   '<button id="btnRetrySetup" type="button" class="primary-btn">我已保存配置，立即同步</button>'
+            + '</div>';
+        } else if (app.loading && !activeHouse) {
+          bodyHtml = ''
+            + '<div class="skeleton-grid">'
+            +   '<div class="skeleton-card full"></div>'
+            +   '<div class="skeleton-card"></div>'
+            +   '<div class="skeleton-card"></div>'
+            + '</div>';
+        } else if (activeHouse) {
+          var elecList = activeHouse.elecMeters || [];
+          var waterList = activeHouse.waterMeters || [];
+          var totalCards = elecList.length + waterList.length;
+
+          if (app.error) {
+            bodyHtml += '<div class="notice-err">' + escHtml(app.error) + '</div>';
+          }
+
+          if (totalCards === 0) {
+            bodyHtml += '<div class="notice-box"><div class="notice-desc">当前房源下未查询到已绑定的电表或水表设备。</div></div>';
+          } else {
+            var cards = [];
+            var singleCol = totalCards === 1;
+            var makeFirstElecFull = !singleCol && elecList.length === 1 && (waterList.length === 2 || (elecList[0] && (elecList[0].voltage !== null || elecList[0].power !== null)));
+
+            elecList.forEach(function (m, idx) {
+              cards.push(renderElectricCard(m, makeFirstElecFull && idx === 0));
+            });
+            waterList.forEach(function (w, idx) {
+              var spanFull = !singleCol && elecList.length === 1 && waterList.length === 1 && makeFirstElecFull && idx === 0;
+              cards.push(renderWaterCard(w, spanFull));
+            });
+
+            bodyHtml += '<div class="meters-grid' + (singleCol ? ' single' : '') + '">' + cards.join('') + '</div>';
+          }
+        } else {
+          bodyHtml = ''
+            + '<div class="notice-box">'
+            +   '<div class="notice-title">暂时无法获取水电数据</div>'
+            +   (app.error ? '<div class="notice-err">' + escHtml(app.error) + '</div>' : '<div class="notice-desc">未获取到房源记录，请检查账号或稍后重试。</div>')
+            +   '<button id="btnRetryErr" type="button" class="primary-btn">重新同步</button>'
+            + '</div>';
+        }
+
+        var footerLeft = app.snapshot && app.snapshot.updatedAt
+          ? ('更新于 ' + fmtTime(app.snapshot.updatedAt) + (app.fromCache ? ' · 缓存' : '') + ' · 每 ' + getRefreshMinutes() + ' 分钟')
+          : ('每 ' + getRefreshMinutes() + ' 分钟自动同步');
+
+        var html = ''
+          + '<div class="topbar">'
+          +   '<div class="room-info">'
+          +     '<span class="' + dotCls + '"></span>'
+          +     titleHtml
+          +   '</div>'
+          +   '<div class="actions">'
+          +     '<button id="btnRefresh" type="button" class="icon-btn orbit-hover"' + (app.loading ? ' disabled' : '') + ' title="立即刷新">'
+          +       '<span class="' + (app.loading ? 'spinning' : '') + '" style="display:inline-flex;">' + ICONS.refresh + '</span>'
+          +       '<span>刷新</span>'
+          +     '</button>'
+          +   '</div>'
+          + '</div>'
+          + bodyHtml
+          + '<div class="footer">'
+          +   '<span>' + escHtml(footerLeft) + '</span>'
+          +   (getConfiguredPhone()
+                ? '<button id="btnRelogin" type="button" class="link-btn" title="清除已缓存会话并重新用手机号密码登录">重新登录</button>'
+                : '<span>' + escHtml(app.authMode || '智慧房东') + '</span>')
+          + '</div>';
+
+        rootEl.innerHTML = html;
+
+        var btnRefresh = document.getElementById('btnRefresh');
+        if (btnRefresh) {
+          btnRefresh.onclick = function () { fetchData({ manual: true }); };
+        }
+        var btnRelogin = document.getElementById('btnRelogin');
+        if (btnRelogin) {
+          btnRelogin.onclick = function () { fetchData({ manual: true, forceRelogin: true }); };
+        }
+        var btnRetrySetup = document.getElementById('btnRetrySetup');
+        if (btnRetrySetup) {
+          btnRetrySetup.onclick = function () { fetchData({ manual: true }); };
+        }
+        var btnRetryErr = document.getElementById('btnRetryErr');
+        if (btnRetryErr) {
+          btnRetryErr.onclick = function () { fetchData({ manual: true }); };
+        }
+        var houseSelect = document.getElementById('houseSelect');
+        if (houseSelect) {
+          houseSelect.onchange = function () {
+            app.selectedHouseIdx = Number(houseSelect.value) || 0;
+            sdk.kv.set(KV_HOUSE_IDX, app.selectedHouseIdx).catch(function () {});
+            fetchData({ manual: false });
+          };
+        }
+
+        sdk.scanCards(rootEl);
+        requestAnimationFrame(function () { sdk.reportHeight(rootEl); });
+      }
+
+      async function bootstrap() {
+        var results = await Promise.all([
+          sdk.kv.get(KV_SNAPSHOT).catch(function () { return null; }),
+          sdk.kv.get(KV_HOUSE_IDX).catch(function () { return null; })
+        ]);
+        var snapRes = results[0];
+        var idxRes = results[1];
+
+        if (idxRes && idxRes.found && typeof idxRes.value === 'number') {
+          app.selectedHouseIdx = idxRes.value;
+        }
+        if (snapRes && snapRes.found && snapRes.value && Array.isArray(snapRes.value.houses)) {
+          app.snapshot = snapRes.value;
+          app.fromCache = true;
+          render();
+        }
+
+        scheduleAutoRefresh();
+
+        var staleMs = getRefreshMinutes() * 60 * 1000;
+        var needFresh = !app.snapshot || !app.snapshot.updatedAt || (Date.now() - app.snapshot.updatedAt >= staleMs);
+        if (needFresh) {
+          await fetchData({ manual: false });
+        }
+      }
+
+      sdk.onTheme(function (st) {
+        var nextCfg = (st && st.config && typeof st.config === 'object') ? st.config : {};
+        var prevRefresh = getRefreshMinutes();
+        var prevKwh = getLowKwhWarn();
+        var prevWater = getLowWaterWarn();
+        app.config = nextCfg;
+
+        var curPhone = getConfiguredPhone();
+        if (!app.initialized) {
+          app.initialized = true;
+          app.lastKnownPhone = curPhone;
+          bootstrap();
+          return;
+        }
+
+        if (getRefreshMinutes() !== prevRefresh) {
+          scheduleAutoRefresh();
+        }
+        if (curPhone !== app.lastKnownPhone) {
+          app.lastKnownPhone = curPhone;
+          fetchData({ manual: false, forceRelogin: true });
+          return;
+        }
+        if (getLowKwhWarn() !== prevKwh || getLowWaterWarn() !== prevWater) {
+          render();
+        }
+        requestAnimationFrame(function () { sdk.reportHeight(rootEl); });
+      });
+
+      sdk.observeHeight(rootEl);
+      render();
+      sdk.ready();
+
+      // 若宿主未立即推送 config，兜底启动
+      setTimeout(function () {
+        if (!app.initialized) {
+          app.initialized = true;
+          app.lastKnownPhone = getConfiguredPhone();
+          bootstrap();
+        }
+      }, 600);
+    })();
+  </script>
+</body>
+</html>

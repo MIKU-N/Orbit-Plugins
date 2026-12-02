@@ -1,0 +1,126 @@
+{
+  "id": "community.zhihuifangdong",
+  "name": "施王智慧房东",
+  "version": "1.0.0",
+  "author": "MIKU-N",
+  "category": "life",
+  "tags": ["水电", "智慧房东", "生活"],
+  "minOrbitVersion": "0.2.3",
+  "description": "查询施王智慧房东剩余电量、冷水/热水余量与实时电表遥测，支持手机号+密码服务端加密登录与自动续期。",
+  "icon": "zap",
+  "tier": "community",
+  "source": "external",
+  "defaultEnabled": true,
+  "access": {
+    "minRole": "user",
+    "allowPublic": false,
+    "guest": {
+      "mode": "hidden"
+    },
+    "permissions": [
+      "kv",
+      "http:proxy"
+    ]
+  },
+  "style": {
+    "managed": true,
+    "supportsCardless": true,
+    "defaultCardless": false,
+    "hideHeader": false
+  },
+  "contributes": {
+    "widgets": [
+      {
+        "id": "main",
+        "label": "施王智慧房东",
+        "minW": 280,
+        "defaultW": 380,
+        "resizable": true,
+        "defaultVisible": true
+      }
+    ]
+  },
+  "external": {
+    "entry": "widget.html",
+    "renderMode": "iframe",
+    "configFields": [
+      {
+        "key": "phone",
+        "label": "手机号",
+        "type": "text",
+        "placeholder": "施王智慧房东登录手机号"
+      },
+      {
+        "key": "password",
+        "label": "密码（服务端 MD5 加密登录，不明文下发）",
+        "type": "password",
+        "secret": true,
+        "placeholder": "施王智慧房东 APP 登录密码"
+      },
+      {
+        "key": "manual_token",
+        "label": "手动 Bearer Token（可选，留空则自动使用手机号密码登录）",
+        "type": "password",
+        "secret": true,
+        "placeholder": "仅填 JWT 字符串，无需 Bearer 前缀"
+      },
+      {
+        "key": "refresh_minutes",
+        "label": "自动刷新间隔（分钟，最小 5，建议 30）",
+        "type": "number",
+        "defaultValue": "30",
+        "placeholder": "30"
+      },
+      {
+        "key": "low_kwh_warn",
+        "label": "电量低余量提醒阈值（度）",
+        "type": "number",
+        "defaultValue": "20",
+        "placeholder": "20"
+      },
+      {
+        "key": "low_water_warn",
+        "label": "水量低余量提醒阈值（吨）",
+        "type": "number",
+        "defaultValue": "5",
+        "placeholder": "5"
+      }
+    ],
+    "httpProxy": {
+      "login": {
+        "method": "POST",
+        "url": "https://api.zhihuifangdong.net/auth/auth/apploginMultipleRole",
+        "headers": {
+          "Content-Type": "application/x-www-form-urlencoded;charset=UTF-8",
+          "Accept": "*/*",
+          "Accept-Language": "zh-CN,zh-Hans;q=0.9",
+          "User-Agent": "Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 Html5Plus/1.0 (Immersed/44) uni-app"
+        },
+        "body": "username={{url:trim:phone}}&password={{md5:password}}&edition=1",
+        "timeoutMs": 10000
+      },
+      "house": {
+        "method": "GET",
+        "url": "https://api.zhihuifangdong.net/core/app/rentExt/rentHouseInfoHb?current=1&size=10",
+        "headers": {
+          "Authorization": "Bearer {{trim:auth_token|manual_token}}",
+          "Accept": "*/*",
+          "Accept-Language": "zh-CN,zh-Hans;q=0.9",
+          "User-Agent": "Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 Html5Plus/1.0 (Immersed/44) uni-app"
+        },
+        "timeoutMs": 10000
+      },
+      "meter": {
+        "method": "GET",
+        "url": "https://api.zhihuifangdong.net/netty/app/meter/getDeviceDetail?id={{id}}&type=1",
+        "headers": {
+          "Authorization": "Bearer {{trim:auth_token|manual_token}}",
+          "Accept": "*/*",
+          "Accept-Language": "zh-CN,zh-Hans;q=0.9",
+          "User-Agent": "Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 Html5Plus/1.0 (Immersed/44) uni-app"
+        },
+        "timeoutMs": 10000
+      }
+    }
+  }
+}
