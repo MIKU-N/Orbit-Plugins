@@ -593,7 +593,8 @@
             : (Array.isArray(rec.waterList) ? rec.waterList : []);
           var waterMeters = rawWater.map(function (w, wIdx) {
             var remark = String(w.remarks || w.waterName || w.name || '').trim();
-            var isHot = remark.indexOf('热') !== -1 || Number(w.waterType) === 2;
+            var coldHot = String(w.coldHot != null ? w.coldHot : '').toUpperCase();
+            var isHot = remark.indexOf('热') !== -1 || Number(w.waterType) === 2 || coldHot === 'HOT' || coldHot === '2';
             var label = remark || (isHot ? '热水余量' : (rawWater.length > 1 ? ('水表 #' + (wIdx + 1)) : '冷水余量'));
             return {
               id: String(w.waterId || w.id || wIdx),
@@ -629,13 +630,41 @@
       }
 
       async function performLogin() {
-        var res = await sdk.proxy('login', { method: 'POST' });
+        var res;
+        var needRawFallback = false;
+        try {
+          res = await sdk.proxy('login', { method: 'POST' });
+          if (res && res.success === false && String(res.code || '').trim() === 'PASSWORD_ERROR') {
+            needRawFallback = true;
+          }
+        } catch (err) {
+          // 兼容尚未支持 {{md5:word:...}} 转换的旧版 Orbit 内核
+          if (isMissingConfigError(err)) {
+            needRawFallback = true;
+          } else {
+            throw err;
+          }
+        }
+
+        if (needRawFallback) {
+          try {
+            var rawRes = await sdk.proxy('login_raw', { method: 'POST' });
+            if (rawRes && rawRes.success !== false) {
+              res = rawRes;
+            } else if (!res) {
+              res = rawRes;
+            }
+          } catch (rawErr) {
+            if (!res) throw rawErr;
+          }
+        }
+
         if (res && res.success === false) {
           var code = String(res.code || '').trim();
           var rawMsg = String(res.message || res.msg || '').trim();
           var errMsg;
           if (code === 'PASSWORD_ERROR') {
-            errMsg = '账号或密码错误（PASSWORD_ERROR）：请核对智慧房东 APP 登录密码（官方仅支持 8-20 位字母+数字，不含特殊符号；若平时仅用微信/验证码登录请先在 APP「忘记密码」设置密码，或改填手动 Bearer Token）';
+            errMsg = '账号或密码错误（PASSWORD_ERROR）：请核对智慧房东登录密码（若平时仅用微信/验证码登录请先在智慧房东 APP「忘记密码」设置密码，或改填手动 Bearer Token）';
           } else {
             errMsg = rawMsg
               ? (code ? (rawMsg + '（' + code + '）') : rawMsg)
