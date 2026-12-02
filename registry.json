@@ -3,7 +3,7 @@
   "name": "Orbit 社区插件市场",
   "description": "Orbit 官方维护的社区扩展插件源，支持在组件中心一键安装与更新。",
   "repo": "MIKU-N/Orbit-Plugins",
-  "updatedAt": "2026-12-02T17:05:28Z",
+  "updatedAt": "2026-12-02T17:15:38Z",
   "plugins": [
     {
       "id": "community.clock",
@@ -99,7 +99,7 @@
     {
       "id": "community.zhihuifangdong",
       "name": "施王智慧房东",
-      "version": "1.0.1",
+      "version": "1.0.2",
       "description": "查询施王智慧房东剩余电量、冷水/热水余量与实时电表遥测，支持手机号+密码服务端加密登录与自动续期。",
       "author": "MIKU-N",
       "icon": "zap",
@@ -120,11 +120,11 @@
       ],
       "hasConfigFields": true,
       "hasSecretFields": true,
-      "downloadPath": "dist/community.zhihuifangdong-1.0.1.zip",
-      "sha256": "fe66aefcf6238a7b8793824da25afa721d090c2ed5863d1ae2fb4432797238c2",
-      "sizeBytes": 13291,
+      "downloadPath": "dist/community.zhihuifangdong-1.0.2.zip",
+      "sha256": "725b70dc007604254e623ca4d6633c170007c8efbe0c25254a50fb30bd65241a",
+      "sizeBytes": 13502,
       "homepage": "https://github.com/MIKU-N/Orbit-Plugins/tree/main/plugins/community.zhihuifangdong",
-      "updatedAt": "2026-12-02T17:05:28Z"
+      "updatedAt": "2026-12-02T17:15:38Z"
     }
   ]
 }
