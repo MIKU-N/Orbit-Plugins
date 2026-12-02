@@ -1,0 +1,274 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <link rel="stylesheet" href="/api/sdk/orbit-plugin.css" />
+  <script src="/api/sdk/orbit-plugin.js"></script>
+  <style>
+    .quote-wrap {
+      padding: 4px 6px;
+      cursor: pointer;
+      user-select: none;
+      text-align: center;
+      transition: opacity 180ms ease;
+    }
+    .quote-wrap.align-left {
+      text-align: left;
+    }
+    .quote-wrap.fading {
+      opacity: 0.45;
+    }
+
+    .quote-text {
+      font-size: 13px;
+      font-weight: 500;
+      line-height: 1.6;
+      word-break: break-word;
+      color: var(--ink);
+    }
+
+    .quote-from {
+      margin-top: 3px;
+      font-size: 11px;
+      line-height: 1.35;
+      color: var(--ink-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    :root[data-cardless="true"] .quote-text {
+      color: var(--hero-ink);
+      text-shadow: var(--hero-shadow);
+    }
+
+    :root[data-cardless="true"] .quote-from {
+      color: var(--hero-ink-muted);
+      text-shadow: var(--hero-shadow);
+    }
+  </style>
+</head>
+<body>
+  <div id="root" class="quote-wrap" title="点击切换一言">
+    <div id="quoteText" class="quote-text">凡是过往，皆为序章。</div>
+    <div id="quoteFrom" class="quote-from">—— 莎士比亚 · 暴风雨</div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      var sdk = window.OrbitPluginSDK;
+      var rootEl = document.getElementById('root');
+      var textEl = document.getElementById('quoteText');
+      var fromEl = document.getElementById('quoteFrom');
+
+      var BUILTIN_QUOTES = [
+        { text: '凡是过往，皆为序章。', from: '暴风雨', from_who: '莎士比亚' },
+        { text: '星光不问赶路人，时光不负有心人。', from: '随笔', from_who: '' },
+        { text: '世界以痛吻我，要我报之以歌。', from: '飞鸟集', from_who: '泰戈尔' },
+        { text: '山有木兮木有枝，心悦君兮君不知。', from: '越人歌', from_who: '' },
+        { text: '海内存知己，天涯若比邻。', from: '送杜少府之任蜀州', from_who: '王勃' },
+        { text: '行到水穷处，坐看云起时。', from: '终南别业', from_who: '王维' },
+        { text: '长风破浪会有时，直挂云帆济沧海。', from: '行路难', from_who: '李白' },
+        { text: '落霞与孤鹜齐飞，秋水共长天一色。', from: '滕王阁序', from_who: '王勃' },
+        { text: '醉后不知天在水，满船清梦压星河。', from: '题龙阳县青草湖', from_who: '唐温如' },
+        { text: '知足且上进，温柔而坚定。', from: '日常', from_who: '' },
+        { text: '人生如逆旅，我亦是行人。', from: '临江仙', from_who: '苏轼' },
+        { text: '生活明朗，万物可爱。', from: '随笔', from_who: '' },
+        { text: '愿你走出半生，归来仍是少年。', from: '致青春', from_who: '' },
+        { text: '道阻且长，行则将至；行而不辍，未来可期。', from: '荀子', from_who: '' },
+        { text: '心之所向，素履以往；生如逆旅，一苇以航。', from: '尘曲', from_who: '七堇年' },
+        { text: '且将新火试新茶，诗酒趁年华。', from: '望江南', from_who: '苏轼' },
+        { text: '保持热爱，奔赴下一场山海。', from: '随笔', from_who: '' },
+        { text: '黑夜无论怎样悠长，白昼总会到来。', from: '麦克白', from_who: '莎士比亚' },
+        { text: '万物皆有裂痕，那是光照进来的地方。', from: 'Anthem', from_who: '莱昂纳德·科恩' },
+        { text: '宁静致远，淡泊明志。', from: '诫子书', from_who: '诸葛亮' },
+        { text: '追风赶月莫停留，平芜尽处是春山。', from: '春山', from_who: '田锡' },
+        { text: '满怀希望就会所向披靡。', from: '撒野', from_who: '巫哲' },
+        { text: '代码如诗，架构如星轨，简洁即永恒。', from: 'Orbit · 星轨', from_who: '' },
+        { text: '慢慢来，谁还没有一个努力的过程。', from: '日常', from_who: '' }
+      ];
+
+      var app = {
+        config: {},
+        current: BUILTIN_QUOTES[0],
+        customIdx: 0,
+        busy: false,
+        timerId: null,
+        started: false
+      };
+
+      function asBool(v, fallback) {
+        if (v === undefined || v === null || v === '') return fallback;
+        if (typeof v === 'boolean') return v;
+        if (typeof v === 'string') {
+          var low = v.trim().toLowerCase();
+          if (low === 'true' || low === '1') return true;
+          if (low === 'false' || low === '0') return false;
+        }
+        return Boolean(v);
+      }
+
+      function getMode() {
+        var m = String(app.config.mode || 'auto').trim().toLowerCase();
+        return (m === 'api' || m === 'builtin') ? m : 'auto';
+      }
+
+      function getTypes() {
+        var raw = String(app.config.types || 'a,d,i,k');
+        var list = raw.split(',').map(function (s) { return s.trim().toLowerCase(); }).filter(function (s) {
+          return s.length === 1 && s >= 'a' && s <= 'l';
+        });
+        return list.length > 0 ? list : ['a', 'd', 'i', 'k'];
+      }
+
+      function getCustomQuotes() {
+        var raw = String(app.config.custom_quotes || '').trim();
+        if (!raw) return [];
+        return raw.split(/;;|\n/).map(function (line) { return line.trim(); }).filter(Boolean).map(function (line) {
+          var idx = line.indexOf('|');
+          if (idx > 0) {
+            return { text: line.slice(0, idx).trim(), from: line.slice(idx + 1).trim(), from_who: '' };
+          }
+          return { text: line, from: '', from_who: '' };
+        }).filter(function (q) { return q.text.length > 0; });
+      }
+
+      function pickLocal() {
+        var custom = getCustomQuotes();
+        var pool = custom.length > 0 ? custom.concat(BUILTIN_QUOTES) : BUILTIN_QUOTES;
+        if (pool.length === 1) return pool[0];
+        if (custom.length > 0 && getMode() === 'builtin') {
+          var cand = pool[app.customIdx % pool.length];
+          app.customIdx += 1;
+          if (cand.text !== app.current.text) return cand;
+        }
+        for (var i = 0; i < 6; i++) {
+          var pick = pool[Math.floor(Math.random() * pool.length)];
+          if (pick.text !== app.current.text) return pick;
+        }
+        return pool[0];
+      }
+
+      function parseRemoteQuote(res) {
+        if (!res) return null;
+        if (typeof res === 'string') {
+          var s = res.trim();
+          if (s && s.length <= 300) return { text: s, from: '', from_who: '' };
+          return null;
+        }
+        if (typeof res === 'object') {
+          var d = (res.data && typeof res.data === 'object') ? res.data : {};
+          var text = res.hitokoto || res.text || res.content || res.quote || d.hitokoto || d.text || d.content || '';
+          var from = res.from || res.source || d.from || '';
+          var who = res.from_who || res.author || d.from_who || d.author || '';
+          if (typeof text === 'string' && text.trim()) {
+            return {
+              text: text.trim(),
+              from: String(from || '').trim(),
+              from_who: String(who || '').trim()
+            };
+          }
+        }
+        return null;
+      }
+
+      function render() {
+        var isLeft = String(app.config.align || 'center').trim().toLowerCase() === 'left';
+        rootEl.classList.toggle('align-left', isLeft);
+        textEl.textContent = app.current.text;
+
+        var showAuthor = asBool(app.config.show_author, true);
+        var attr = [app.current.from_who, app.current.from].filter(Boolean).join(' · ');
+        if (showAuthor && attr) {
+          fromEl.textContent = '—— ' + attr;
+          fromEl.style.display = 'block';
+        } else {
+          fromEl.style.display = 'none';
+        }
+        requestAnimationFrame(function () { sdk.reportHeight(rootEl); });
+      }
+
+      async function fetchNext(manual) {
+        if (app.busy) return;
+        var mode = getMode();
+        if (mode === 'builtin') {
+          app.current = pickLocal();
+          render();
+          return;
+        }
+
+        app.busy = true;
+        rootEl.classList.add('fading');
+        try {
+          var customUrl = String(app.config.custom_api_url || '').trim();
+          var res;
+          if (customUrl) {
+            res = await sdk.proxy('custom', { method: 'GET' });
+          } else {
+            var types = getTypes();
+            var pickedType = types[Math.floor(Math.random() * types.length)];
+            res = await sdk.proxy('quote', { method: 'GET', query: { c: pickedType } });
+          }
+          var parsed = parseRemoteQuote(res);
+          if (parsed) {
+            app.current = parsed;
+          } else {
+            throw new Error('接口未返回有效文案');
+          }
+        } catch (err) {
+          if (mode === 'auto' || !manual) {
+            app.current = pickLocal();
+          } else {
+            sdk.toast((err && err.message) || '获取一言失败', true);
+          }
+        } finally {
+          app.busy = false;
+          rootEl.classList.remove('fading');
+          render();
+        }
+      }
+
+      function scheduleRotate() {
+        if (app.timerId) {
+          clearInterval(app.timerId);
+          app.timerId = null;
+        }
+        if (!asBool(app.config.auto_rotate, true)) return;
+        var sec = Number(app.config.interval_seconds);
+        if (!Number.isFinite(sec) || sec <= 0) sec = 30;
+        sec = Math.max(5, Math.min(3600, Math.round(sec)));
+        app.timerId = setInterval(function () { fetchNext(false); }, sec * 1000);
+      }
+
+      rootEl.addEventListener('click', function () {
+        fetchNext(true);
+      });
+
+      sdk.onTheme(function (st) {
+        app.config = (st && st.config && typeof st.config === 'object') ? st.config : {};
+        render();
+        scheduleRotate();
+        if (!app.started) {
+          app.started = true;
+          fetchNext(false);
+        }
+      });
+
+      sdk.observeHeight(rootEl);
+      render();
+      sdk.ready();
+
+      setTimeout(function () {
+        if (!app.started) {
+          app.started = true;
+          scheduleRotate();
+          fetchNext(false);
+        }
+      }, 500);
+    })();
+  </script>
+</body>
+</html>

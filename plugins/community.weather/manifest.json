@@ -1,0 +1,190 @@
+{
+  "id": "community.weather",
+  "name": "实时天气",
+  "version": "1.0.0",
+  "author": "MIKU-N",
+  "category": "life",
+  "tags": ["天气", "预报", "中国气象局", "彩云天气"],
+  "minOrbitVersion": "0.2.3",
+  "description": "免 Token 支持中国气象局（CMA）与 Open-Meteo 全球天气，可选彩云天气数据源，支持经典预报与文案时钟双样式及卡片内快捷切换城市。",
+  "icon": "cloud-sun",
+  "tier": "community",
+  "source": "external",
+  "defaultEnabled": true,
+  "access": {
+    "minRole": "public",
+    "allowPublic": true,
+    "guest": {
+      "mode": "readonly"
+    },
+    "permissions": [
+      "kv",
+      "http:proxy"
+    ]
+  },
+  "style": {
+    "managed": true,
+    "supportsCardless": true,
+    "defaultCardless": false,
+    "hideHeader": true
+  },
+  "contributes": {
+    "widgets": [
+      {
+        "id": "main",
+        "layoutKey": "weather",
+        "label": "天气",
+        "minW": 260,
+        "defaultW": 420,
+        "resizable": true,
+        "defaultVisible": true
+      }
+    ]
+  },
+  "external": {
+    "entry": "widget.html",
+    "renderMode": "iframe",
+    "configFields": [
+      {
+        "key": "city",
+        "label": "默认城市 / 区县（留空则自动 IP 定位）",
+        "type": "text",
+        "defaultValue": "上海",
+        "placeholder": "如 上海、北京、深圳、Tokyo（留空自动定位）"
+      },
+      {
+        "key": "label",
+        "label": "自定义城市显示名（可选）",
+        "type": "text",
+        "placeholder": "留空显示查询到的地名"
+      },
+      {
+        "key": "style",
+        "label": "卡片样式（standard 经典 / banner 文案时钟）",
+        "type": "text",
+        "defaultValue": "standard",
+        "placeholder": "standard 或 banner"
+      },
+      {
+        "key": "custom_text",
+        "label": "横幅模式自定义文案（仅 banner 样式生效）",
+        "type": "text",
+        "placeholder": "如：此刻 · 保持好心情"
+      },
+      {
+        "key": "unit",
+        "label": "温度单位（C / F）",
+        "type": "text",
+        "defaultValue": "C",
+        "placeholder": "C 或 F"
+      },
+      {
+        "key": "forecast_days",
+        "label": "右侧预报天数（0-4）",
+        "type": "number",
+        "defaultValue": "2",
+        "placeholder": "2"
+      },
+      {
+        "key": "caiyun_token",
+        "label": "彩云天气 API Token（可选，留空用免费 CMA/Open-Meteo）",
+        "type": "password",
+        "secret": true,
+        "placeholder": "服务端加密代理注入，不明文下发"
+      },
+      {
+        "key": "show_feels_like",
+        "label": "显示体感温度",
+        "type": "boolean",
+        "defaultValue": "true"
+      },
+      {
+        "key": "show_humidity",
+        "label": "显示空气湿度",
+        "type": "boolean",
+        "defaultValue": "true"
+      },
+      {
+        "key": "show_hilo",
+        "label": "显示今日温差",
+        "type": "boolean",
+        "defaultValue": "true"
+      },
+      {
+        "key": "show_wind",
+        "label": "显示风速",
+        "type": "boolean",
+        "defaultValue": "false"
+      },
+      {
+        "key": "show_precip",
+        "label": "显示降水概率",
+        "type": "boolean",
+        "defaultValue": "false"
+      },
+      {
+        "key": "show_pressure",
+        "label": "显示气压",
+        "type": "boolean",
+        "defaultValue": "false"
+      },
+      {
+        "key": "refresh_minutes",
+        "label": "自动刷新间隔（分钟，最小 5）",
+        "type": "number",
+        "defaultValue": "30",
+        "placeholder": "30"
+      }
+    ],
+    "httpProxy": {
+      "cmaAuto": {
+        "method": "GET",
+        "url": "https://weather.cma.cn/api/weather/view",
+        "headers": {
+          "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
+        },
+        "timeoutMs": 6000,
+        "public": true
+      },
+      "cmaStation": {
+        "method": "GET",
+        "url": "https://weather.cma.cn/api/weather/view?stationid={{station}}",
+        "headers": {
+          "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
+        },
+        "timeoutMs": 6000,
+        "public": true
+      },
+      "cmaSearch": {
+        "method": "GET",
+        "url": "https://weather.cma.cn/api/autocomplete?q={{q}}&limit=8",
+        "headers": {
+          "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
+        },
+        "timeoutMs": 6000,
+        "public": true
+      },
+      "openMeteoGeo": {
+        "method": "GET",
+        "url": "https://geocoding-api.open-meteo.com/v1/search?name={{q}}&count=6&language=zh&format=json",
+        "timeoutMs": 6000,
+        "public": true
+      },
+      "openMeteo": {
+        "method": "GET",
+        "url": "https://api.open-meteo.com/v1/forecast?latitude={{lat}}&longitude={{lon}}&current=temperature_2m,relative_humidity_2m,apparent_temperature,is_day,weather_code,surface_pressure,wind_speed_10m&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=auto&forecast_days=5",
+        "timeoutMs": 6000,
+        "public": true
+      },
+      "caiyun": {
+        "method": "GET",
+        "url": "https://api.caiyunapp.com/v2.6/{{trim:caiyun_token}}/{{lon}},{{lat}}/weather?dailysteps=4&hourlysteps=1&lang=zh_CN",
+        "headers": {
+          "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
+        },
+        "timeoutMs": 6000,
+        "public": true
+      }
+    }
+  }
+}

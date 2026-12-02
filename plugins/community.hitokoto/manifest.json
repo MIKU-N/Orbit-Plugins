@@ -1,0 +1,121 @@
+{
+  "id": "community.hitokoto",
+  "name": "每日一言",
+  "version": "1.0.0",
+  "author": "MIKU-N",
+  "category": "life",
+  "tags": ["一言", "语录", "文案"],
+  "minOrbitVersion": "0.2.3",
+  "description": "支持在线一言 API、自定义文案接口与 24 条精选内置语录库，支持自动轮播、点击切换与出处展示。",
+  "icon": "quote",
+  "tier": "community",
+  "source": "external",
+  "defaultEnabled": true,
+  "access": {
+    "minRole": "public",
+    "allowPublic": true,
+    "guest": {
+      "mode": "readonly"
+    },
+    "permissions": [
+      "http:proxy"
+    ]
+  },
+  "style": {
+    "managed": true,
+    "supportsCardless": true,
+    "defaultCardless": false,
+    "hideHeader": true
+  },
+  "contributes": {
+    "widgets": [
+      {
+        "id": "main",
+        "layoutKey": "hitokoto",
+        "label": "一言",
+        "minW": 240,
+        "defaultW": 620,
+        "resizable": true,
+        "defaultVisible": true
+      }
+    ]
+  },
+  "external": {
+    "entry": "widget.html",
+    "renderMode": "iframe",
+    "configFields": [
+      {
+        "key": "mode",
+        "label": "文案来源模式（auto / api / builtin）",
+        "type": "text",
+        "defaultValue": "auto",
+        "placeholder": "auto（在线优先）/ api（仅在线）/ builtin（仅内置）"
+      },
+      {
+        "key": "types",
+        "label": "一言分类代码（逗号分隔，a-l）",
+        "type": "text",
+        "defaultValue": "a,d,i,k",
+        "placeholder": "a,d,i,k"
+      },
+      {
+        "key": "custom_api_url",
+        "label": "自定义一言接口地址（可选，留空用官方接口）",
+        "type": "url",
+        "placeholder": "https://v1.hitokoto.cn/?encode=json"
+      },
+      {
+        "key": "auto_rotate",
+        "label": "开启自动轮播",
+        "type": "boolean",
+        "defaultValue": "true"
+      },
+      {
+        "key": "interval_seconds",
+        "label": "自动轮播间隔（秒，最小 5）",
+        "type": "number",
+        "defaultValue": "30",
+        "placeholder": "30"
+      },
+      {
+        "key": "show_author",
+        "label": "显示出处与作者",
+        "type": "boolean",
+        "defaultValue": "true"
+      },
+      {
+        "key": "align",
+        "label": "文本对齐（center / left）",
+        "type": "text",
+        "defaultValue": "center",
+        "placeholder": "center 或 left"
+      },
+      {
+        "key": "custom_quotes",
+        "label": "自定义语录（多条用 ;; 分隔，支持 内容|出处）",
+        "type": "text",
+        "placeholder": "保持热爱，奔赴山海|随笔;;星光不问赶路人|日常"
+      }
+    ],
+    "httpProxy": {
+      "quote": {
+        "method": "GET",
+        "url": "https://v1.hitokoto.cn/?encode=json&c={{c}}",
+        "headers": {
+          "Accept": "application/json, text/plain;q=0.9"
+        },
+        "timeoutMs": 5000,
+        "public": true
+      },
+      "custom": {
+        "method": "GET",
+        "url": "{{trim:custom_api_url}}",
+        "headers": {
+          "Accept": "application/json, text/plain;q=0.9"
+        },
+        "timeoutMs": 5000,
+        "public": true
+      }
+    }
+  }
+}

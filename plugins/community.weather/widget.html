@@ -1,0 +1,935 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <link rel="stylesheet" href="/api/sdk/orbit-plugin.css" />
+  <script src="/api/sdk/orbit-plugin.js"></script>
+  <style>
+    .w-wrap {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 8px;
+      min-height: 76px;
+      padding: 2px;
+    }
+
+    .std-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .std-left {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      min-width: 0;
+      flex: 1 1 180px;
+    }
+
+    .w-icon-box {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      background: var(--pill-bg);
+      animation: floatY 3.6s ease-in-out infinite;
+    }
+    :root[data-cardless="true"] .w-icon-box {
+      background: transparent;
+    }
+
+    @keyframes floatY {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-2.5px); }
+    }
+
+    .std-info {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .temp-line {
+      display: flex;
+      align-items: baseline;
+      gap: 7px;
+      min-width: 0;
+    }
+
+    .temp-val {
+      font-size: 24px;
+      font-weight: 600;
+      line-height: 1.05;
+      font-variant-numeric: tabular-nums;
+      flex-shrink: 0;
+    }
+
+    .cond-city {
+      font-size: 12px;
+      color: var(--ink-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      cursor: pointer;
+    }
+    .cond-city:hover {
+      color: var(--ink);
+    }
+
+    .detail-line {
+      margin-top: 3px;
+      font-size: 11.5px;
+      color: var(--ink-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      font-variant-numeric: tabular-nums;
+    }
+
+    :root[data-cardless="true"] .cond-city,
+    :root[data-cardless="true"] .detail-line,
+    :root[data-cardless="true"] .slot-label,
+    :root[data-cardless="true"] .banner-muted {
+      color: var(--hero-ink-muted);
+    }
+
+    .slots {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .slot-pill {
+      min-width: 40px;
+      padding: 5px 8px;
+      border-radius: 11px;
+      background: var(--pill-bg);
+      text-align: center;
+      font-size: 11px;
+      line-height: 1.3;
+    }
+    :root[data-cardless="true"] .slot-pill {
+      background: rgba(0, 0, 0, 0.16);
+    }
+
+    .slot-label {
+      color: var(--ink-muted);
+      font-size: 10.5px;
+    }
+
+    .slot-temp {
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Banner mode */
+    .banner-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .banner-copy {
+      font-size: 14px;
+      font-weight: 500;
+      line-height: 1.4;
+      flex: 1;
+      min-width: 0;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    .banner-clock {
+      text-align: right;
+      flex-shrink: 0;
+    }
+    .banner-time {
+      font-size: 24px;
+      font-weight: 300;
+      letter-spacing: -0.02em;
+      line-height: 1;
+      font-variant-numeric: tabular-nums;
+    }
+    .banner-date {
+      margin-top: 3px;
+      font-size: 11px;
+      line-height: 1;
+      color: var(--ink-muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .banner-bottom {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-top: 7px;
+      border-top: 1px solid var(--glass-border);
+      font-size: 12px;
+    }
+    :root[data-cardless="true"] .banner-bottom {
+      border-top-color: rgba(255, 255, 255, 0.28);
+    }
+
+    .banner-weather-left {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+    }
+
+    /* Quick inline city switcher */
+    .city-picker {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      padding: 8px;
+      border-radius: var(--radius-lg);
+      background: var(--pill-bg);
+      border: 1px solid var(--glass-border);
+    }
+    .picker-row {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .picker-input {
+      flex: 1;
+      min-width: 0;
+      height: 26px;
+      padding: 0 8px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--glass-border);
+      background: var(--input-bg);
+      color: var(--ink);
+      font-size: 11px;
+      outline: none;
+    }
+    .picker-btn {
+      height: 26px;
+      padding: 0 8px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--glass-border);
+      background: var(--pill-hover);
+      color: var(--ink);
+      font-size: 11px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .picker-btn.primary {
+      border: 0;
+      background: var(--brand-solid);
+      color: #fff;
+    }
+    .picker-results {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+    }
+    .picker-chip {
+      padding: 3px 7px;
+      border-radius: 6px;
+      border: 1px solid var(--glass-border);
+      background: var(--hover-bg);
+      color: var(--ink);
+      font-size: 11px;
+      cursor: pointer;
+    }
+    .picker-chip:hover {
+      border-color: var(--glass-border-hover);
+    }
+  </style>
+</head>
+<body>
+  <div id="root" class="w-wrap"></div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      var sdk = window.OrbitPluginSDK;
+      var rootEl = document.getElementById('root');
+
+      var KV_LOCATION = 'weather_location';
+      var KV_CACHE = 'weather_cache';
+      var WEEKDAYS = ['日', '一', '二', '三', '四', '五', '六'];
+
+      var MAJOR_CMA = {
+        '上海': { name: '上海', stationId: '58367', lat: 31.19, lon: 121.43 },
+        '北京': { name: '北京', stationId: '54511', lat: 39.80, lon: 116.47 },
+        '天津': { name: '天津', stationId: '54527', lat: 39.08, lon: 117.07 },
+        '重庆': { name: '重庆', stationId: '57516', lat: 29.58, lon: 106.46 },
+        '广州': { name: '广州', stationId: '59287', lat: 23.21, lon: 113.48 },
+        '深圳': { name: '深圳', stationId: '59493', lat: 22.54, lon: 114.00 },
+        '杭州': { name: '杭州', stationId: '58457', lat: 30.23, lon: 120.16 },
+        '南京': { name: '南京', stationId: '58238', lat: 31.93, lon: 118.90 },
+        '苏州': { name: '苏州', stationId: '58357', lat: 31.26, lon: 120.63 },
+        '武汉': { name: '武汉', stationId: '57494', lat: 30.60, lon: 114.05 },
+        '成都': { name: '成都', stationId: '56294', lat: 30.75, lon: 103.86 },
+        '西安': { name: '西安', stationId: '57036', lat: 34.43, lon: 108.97 },
+        '长沙': { name: '长沙', stationId: '57687', lat: 28.22, lon: 112.92 },
+        '郑州': { name: '郑州', stationId: '57083', lat: 34.72, lon: 113.65 },
+        '青岛': { name: '青岛', stationId: '54857', lat: 36.07, lon: 120.33 },
+        '厦门': { name: '厦门', stationId: '59134', lat: 24.48, lon: 118.07 },
+        '香港': { name: '香港', stationId: '45007', lat: 22.30, lon: 114.17 },
+        '澳门': { name: '澳门', stationId: '45011', lat: 22.16, lon: 113.57 },
+        '台北': { name: '台北', stationId: '58968', lat: 25.04, lon: 121.51 },
+        'shanghai': { name: '上海', stationId: '58367', lat: 31.19, lon: 121.43 },
+        'beijing': { name: '北京', stationId: '54511', lat: 39.80, lon: 116.47 },
+        'shenzhen': { name: '深圳', stationId: '59493', lat: 22.54, lon: 114.00 },
+        'guangzhou': { name: '广州', stationId: '59287', lat: 23.21, lon: 113.48 },
+        'hangzhou': { name: '杭州', stationId: '58457', lat: 30.23, lon: 120.16 }
+      };
+
+      var app = {
+        config: {},
+        theme: 'dark',
+        cardless: false,
+        isGuest: false,
+        savedLoc: null,
+        weather: null,
+        loading: false,
+        pickerOpen: false,
+        pickerQuery: '',
+        pickerResults: [],
+        pickerBusy: false,
+        timerId: null,
+        clockId: null,
+        initialized: false,
+        lastCfgCity: null
+      };
+
+      function escHtml(s) {
+        return String(s == null ? '' : s)
+          .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+      }
+
+      function asBool(v, fallback) {
+        if (v === undefined || v === null || v === '') return fallback;
+        if (typeof v === 'boolean') return v;
+        if (typeof v === 'string') {
+          var low = v.trim().toLowerCase();
+          if (low === 'true' || low === '1') return true;
+          if (low === 'false' || low === '0') return false;
+        }
+        return Boolean(v);
+      }
+
+      function stripSuffix(q) {
+        var s = String(q || '').trim();
+        var sufs = ['新区', '特别行政区', '自治区', '自治州', '自治县', '区', '县', '市', '省'];
+        for (var i = 0; i < sufs.length; i++) {
+          if (s.endsWith(sufs[i]) && s.length > sufs[i].length + 1) {
+            return s.slice(0, -sufs[i].length);
+          }
+        }
+        return s;
+      }
+
+      function formatTemp(c) {
+        var unit = String(app.config.unit || 'C').trim().toUpperCase();
+        var v = unit === 'F' ? (c * 9 / 5 + 32) : c;
+        return Math.round(v) + '°';
+      }
+
+      function getRefreshMin() {
+        var n = Number(app.config.refresh_minutes);
+        if (!Number.isFinite(n) || n <= 0) return 30;
+        return Math.max(5, Math.min(360, Math.round(n)));
+      }
+
+      function getForecastDays() {
+        var n = Number(app.config.forecast_days);
+        if (!Number.isFinite(n)) return 2;
+        return Math.max(0, Math.min(4, Math.round(n)));
+      }
+
+      function dayLabel(idx, dateStr) {
+        if (idx === 0) return '今';
+        if (idx === 1) return '明';
+        if (dateStr) {
+          var d = new Date(dateStr.replace(/\//g, '-') + 'T12:00:00');
+          if (!Number.isNaN(d.getTime())) return '周' + WEEKDAYS[d.getDay()];
+        }
+        return '后';
+      }
+
+      function mapCMACode(code, text) {
+        var t = String(text || '').trim();
+        var c = Number(code);
+        var kind = 'cloud';
+        var pp = 15;
+        if (c === 0 || t.indexOf('晴') !== -1) { kind = 'clear'; pp = 5; }
+        else if (t.indexOf('雷') !== -1 || c === 4 || c === 5) { kind = 'storm'; pp = 80; }
+        else if (t.indexOf('雪') !== -1 || (c >= 13 && c <= 17) || (c >= 26 && c <= 28)) { kind = 'snow'; pp = 70; }
+        else if (t.indexOf('雨') !== -1 || (c >= 3 && c <= 12) || (c >= 19 && c <= 25)) { kind = 'rain'; pp = 75; }
+        else if (c === 1 || c === 2 || t.indexOf('多云') !== -1 || t.indexOf('阴') !== -1) { kind = 'cloud'; pp = 20; }
+        return { cond: t || (kind === 'clear' ? '晴' : '多云'), kind: kind, pp: pp };
+      }
+
+      function mapWMOCode(code) {
+        var c = Number(code);
+        if (c === 0) return { cond: '晴', kind: 'clear', pp: 5 };
+        if (c <= 3) return { cond: c === 3 ? '阴' : '多云', kind: 'cloud', pp: 15 };
+        if (c === 45 || c === 48) return { cond: '雾', kind: 'cloud', pp: 20 };
+        if ((c >= 51 && c <= 67) || (c >= 80 && c <= 82)) return { cond: c >= 63 ? '中雨' : '小雨', kind: 'rain', pp: 75 };
+        if ((c >= 71 && c <= 77) || c === 85 || c === 86) return { cond: '雪', kind: 'snow', pp: 70 };
+        if (c >= 95) return { cond: '雷阵雨', kind: 'storm', pp: 85 };
+        return { cond: '多云', kind: 'cloud', pp: 20 };
+      }
+
+      function mapCaiyunSkycon(skycon) {
+        var s = String(skycon || '').toUpperCase();
+        var isDay = s.indexOf('NIGHT') === -1;
+        if (s.indexOf('CLEAR') !== -1) return { cond: '晴', kind: 'clear', isDay: isDay };
+        if (s.indexOf('STORM') !== -1) return { cond: '暴雨', kind: 'storm', isDay: isDay };
+        if (s.indexOf('SNOW') !== -1) return { cond: '雪', kind: 'snow', isDay: isDay };
+        if (s.indexOf('RAIN') !== -1) return { cond: s.indexOf('HEAVY') !== -1 ? '大雨' : s.indexOf('MODERATE') !== -1 ? '中雨' : '小雨', kind: 'rain', isDay: isDay };
+        if (s.indexOf('CLOUDY') !== -1) return { cond: s.indexOf('PARTLY') !== -1 ? '多云' : '阴', kind: 'cloud', isDay: isDay };
+        if (s.indexOf('HAZE') !== -1 || s.indexOf('FOG') !== -1) return { cond: '雾霾', kind: 'cloud', isDay: isDay };
+        return { cond: '多云', kind: 'cloud', isDay: isDay };
+      }
+
+      function weatherIconSvg(kind, isDay) {
+        var isLight = !app.cardless && app.theme === 'light';
+        var color = isLight ? '#0284c7' : '#bae6fd';
+        if (kind === 'clear') {
+          if (isDay === false) {
+            color = isLight ? '#6366f1' : '#fde68a';
+            return '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="' + color + '" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>';
+          }
+          color = isLight ? '#f59e0b' : '#fcd34d';
+          return '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="' + color + '" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>';
+        }
+        if (kind === 'rain') {
+          color = isLight ? '#0284c7' : '#7dd3fc';
+          return '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="' + color + '" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242"/><path d="M16 14v6M8 14v6M12 16v6"/></svg>';
+        }
+        if (kind === 'snow') {
+          color = isLight ? '#0ea5e9' : '#bae6fd';
+          return '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="' + color + '" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12h20M12 2v20M20 16l-4-4 4-4M4 8l4 4-4 4M16 4l-4 4-4-4M8 20l4-4 4 4"/></svg>';
+        }
+        if (kind === 'storm') {
+          color = isLight ? '#d97706' : '#fbbf24';
+          return '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="' + color + '" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 16.326A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 .5 8.973"/><path d="m13 12-3 5h4l-3 5"/></svg>';
+        }
+        return '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="' + color + '" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/></svg>';
+      }
+
+      function validVal(v) {
+        var n = Number(v);
+        return Number.isFinite(n) && Math.abs(n) < 9000;
+      }
+
+      function parseCMAPayload(raw, displayLabel) {
+        if (!raw || raw.code !== 0 || !raw.data || !Array.isArray(raw.data.daily) || raw.data.daily.length === 0) {
+          return null;
+        }
+        var loc = raw.data.location || {};
+        var now = raw.data.now || {};
+        var hour = new Date().getHours();
+        var isDay = hour >= 6 && hour < 19;
+
+        var daily = raw.data.daily.slice(0, 4).map(function (d, i) {
+          var txt = String(d.dayText || '').trim();
+          var code = d.dayCode;
+          if (!txt || txt === '9999') {
+            txt = String(d.nightText || '').trim();
+            code = d.nightCode;
+          }
+          var m = mapCMACode(code, txt);
+          var tMax = validVal(d.high) ? Number(d.high) : Number(d.low);
+          var tMin = validVal(d.low) ? Number(d.low) : tMax;
+          return {
+            label: dayLabel(i, d.date),
+            cond: m.cond,
+            kind: m.kind,
+            tempMin: tMin,
+            tempMax: tMax,
+            precipProb: m.pp
+          };
+        });
+
+        var curDaily = raw.data.daily[0];
+        var curText = String(curDaily.dayText || '').trim();
+        var curCode = curDaily.dayCode;
+        if (!isDay && curDaily.nightText && curDaily.nightText !== '9999') {
+          curText = String(curDaily.nightText).trim();
+          curCode = curDaily.nightCode;
+        }
+        var curMap = mapCMACode(curCode, curText);
+        if (validVal(now.precipitation) && Number(now.precipitation) >= 0.1) {
+          if (curMap.kind !== 'rain' && curMap.kind !== 'snow' && curMap.kind !== 'storm') {
+            curMap.cond = '小雨';
+            curMap.kind = 'rain';
+          }
+          curMap.pp = Math.max(curMap.pp, 80);
+        }
+
+        var tempC = validVal(now.temperature) ? Number(now.temperature) : (daily[0].tempMax + daily[0].tempMin) / 2;
+        var feelsC = validVal(now.feelst) ? Number(now.feelst) : tempC;
+        var humidity = validVal(now.humidity) ? Math.round(Number(now.humidity)) : 50;
+        var windKmh = validVal(now.windSpeed) ? Math.round(Number(now.windSpeed) * 3.6) : 0;
+        var pressure = (validVal(now.pressure) && Number(now.pressure) >= 850) ? Math.round(Number(now.pressure)) : 1013;
+
+        return {
+          city: displayLabel || loc.name || '本地',
+          lat: Number(loc.latitude) || 0,
+          lon: Number(loc.longitude) || 0,
+          tempC: tempC,
+          feelsLikeC: feelsC,
+          cond: curMap.cond,
+          kind: curMap.kind,
+          isDay: isDay,
+          humidity: humidity,
+          windKmh: windKmh,
+          pressureHpa: pressure,
+          tempMin: daily[0].tempMin,
+          tempMax: daily[0].tempMax,
+          precipProb: curMap.pp,
+          daily: daily,
+          updatedAt: Date.now()
+        };
+      }
+
+      function parseOpenMeteoPayload(raw, cityName, lat, lon) {
+        if (!raw || !raw.current || !raw.daily) return null;
+        var cur = raw.current;
+        var cm = mapWMOCode(cur.weather_code);
+        var times = raw.daily.time || [];
+        var maxs = raw.daily.temperature_2m_max || [];
+        var mins = raw.daily.temperature_2m_min || [];
+        var codes = raw.daily.weather_code || [];
+        var pps = raw.daily.precipitation_probability_max || [];
+        var daily = times.slice(0, 4).map(function (t, i) {
+          var dm = mapWMOCode(codes[i]);
+          return {
+            label: dayLabel(i, t),
+            cond: dm.cond,
+            kind: dm.kind,
+            tempMin: Number(mins[i] != null ? mins[i] : cur.temperature_2m),
+            tempMax: Number(maxs[i] != null ? maxs[i] : cur.temperature_2m),
+            precipProb: Number(pps[i] != null ? pps[i] : dm.pp)
+          };
+        });
+        return {
+          city: cityName || '本地',
+          lat: lat,
+          lon: lon,
+          tempC: Number(cur.temperature_2m),
+          feelsLikeC: Number(cur.apparent_temperature != null ? cur.apparent_temperature : cur.temperature_2m),
+          cond: cm.cond,
+          kind: cm.kind,
+          isDay: cur.is_day !== 0,
+          humidity: Math.round(Number(cur.relative_humidity_2m || 50)),
+          windKmh: Math.round(Number(cur.wind_speed_10m || 0)),
+          pressureHpa: Math.round(Number(cur.surface_pressure || 1013)),
+          tempMin: daily[0] ? daily[0].tempMin : Number(cur.temperature_2m),
+          tempMax: daily[0] ? daily[0].tempMax : Number(cur.temperature_2m),
+          precipProb: daily[0] ? daily[0].precipProb : cm.pp,
+          daily: daily,
+          updatedAt: Date.now()
+        };
+      }
+
+      function parseCaiyunPayload(raw, cityName, lat, lon) {
+        if (!raw || raw.status !== 'ok' || !raw.result || !raw.result.realtime) return null;
+        var rt = raw.result.realtime;
+        var dl = raw.result.daily || {};
+        var cm = mapCaiyunSkycon(rt.skycon);
+        var temps = dl.temperature || [];
+        var skycons = dl.skycon || [];
+        var precs = dl.precipitation || [];
+        var daily = temps.slice(0, 4).map(function (t, i) {
+          var dm = skycons[i] ? mapCaiyunSkycon(skycons[i].value) : cm;
+          var dateStr = String(t.date || '').slice(0, 10);
+          return {
+            label: dayLabel(i, dateStr),
+            cond: dm.cond,
+            kind: dm.kind,
+            tempMin: Number(t.min),
+            tempMax: Number(t.max),
+            precipProb: precs[i] ? Math.round(Number(precs[i].probability || 0)) : 0
+          };
+        });
+        var pHpa = Math.round(Number(rt.pressure || 101300) / 100);
+        if (pHpa < 800 || pHpa > 1100) pHpa = 1013;
+        return {
+          city: cityName || '本地',
+          lat: lat,
+          lon: lon,
+          tempC: Number(rt.temperature),
+          feelsLikeC: Number(rt.apparent_temperature != null ? rt.apparent_temperature : rt.temperature),
+          cond: cm.cond,
+          kind: cm.kind,
+          isDay: cm.isDay,
+          humidity: Math.round(Number(rt.humidity || 0.5) * 100),
+          windKmh: Math.round(Number((rt.wind && rt.wind.speed) || 0)),
+          pressureHpa: pHpa,
+          tempMin: daily[0] ? daily[0].tempMin : Number(rt.temperature),
+          tempMax: daily[0] ? daily[0].tempMax : Number(rt.temperature),
+          precipProb: daily[0] ? daily[0].precipProb : 0,
+          daily: daily,
+          updatedAt: Date.now()
+        };
+      }
+
+      async function searchCities(q) {
+        var term = String(q || '').trim();
+        if (!term) return [];
+        var out = [];
+        var seen = {};
+        var low = term.toLowerCase();
+        var stripped = stripSuffix(term).toLowerCase();
+        var major = MAJOR_CMA[low] || MAJOR_CMA[stripped];
+        if (major) {
+          out.push({ name: major.name, display: major.name + ' · 中国', stationId: major.stationId, lat: major.lat, lon: major.lon });
+          seen['st:' + major.stationId] = true;
+        }
+        try {
+          var cma = await sdk.proxy('cmaSearch', { method: 'GET', query: { q: stripSuffix(term) || term } });
+          if (cma && cma.code === 0 && Array.isArray(cma.data)) {
+            cma.data.forEach(function (line) {
+              var parts = String(line || '').split('|');
+              if (parts.length < 4) return;
+              var sid = parts[0].trim();
+              var name = parts[1].trim();
+              var country = parts[3].trim();
+              if (!sid || !name || seen['st:' + sid]) return;
+              seen['st:' + sid] = true;
+              out.push({ name: name, display: country && country !== name ? (name + ' · ' + country) : name, stationId: sid, lat: 0, lon: 0 });
+            });
+          }
+        } catch (_) {}
+
+        if (out.length === 0) {
+          try {
+            var geo = await sdk.proxy('openMeteoGeo', { method: 'GET', query: { q: term } });
+            if (geo && Array.isArray(geo.results)) {
+              geo.results.forEach(function (r) {
+                var disp = [r.name, r.admin1, r.country].filter(Boolean).join(' · ');
+                out.push({ name: r.name, display: disp, stationId: '', lat: Number(r.latitude), lon: Number(r.longitude) });
+              });
+            }
+          } catch (_) {}
+        }
+        return out.slice(0, 6);
+      }
+
+      async function fetchWeatherFor(targetLoc, labelOverride) {
+        var displayName = labelOverride || (targetLoc && targetLoc.name) || '';
+
+        // 1. Optional Caiyun Weather (if coords known and caiyun_token configured on server)
+        if (targetLoc && (targetLoc.lat || targetLoc.lon)) {
+          try {
+            var cy = await sdk.proxy('caiyun', {
+              method: 'GET',
+              query: { lat: Number(targetLoc.lat).toFixed(4), lon: Number(targetLoc.lon).toFixed(4) }
+            });
+            var parsedCy = parseCaiyunPayload(cy, displayName, targetLoc.lat, targetLoc.lon);
+            if (parsedCy) return parsedCy;
+          } catch (_) {
+            // caiyun_token 未配置时返回 400，静默降级到免费 CMA / Open-Meteo
+          }
+        }
+
+        // 2. China Meteorological Administration (CMA)
+        if (targetLoc && targetLoc.stationId) {
+          try {
+            var cmaSt = await sdk.proxy('cmaStation', { method: 'GET', query: { station: targetLoc.stationId } });
+            var parsedSt = parseCMAPayload(cmaSt, displayName);
+            if (parsedSt) return parsedSt;
+          } catch (_) {}
+        }
+
+        // 3. Open-Meteo (for international coords)
+        if (targetLoc && (targetLoc.lat || targetLoc.lon)) {
+          try {
+            var om = await sdk.proxy('openMeteo', {
+              method: 'GET',
+              query: { lat: Number(targetLoc.lat).toFixed(4), lon: Number(targetLoc.lon).toFixed(4) }
+            });
+            var parsedOm = parseOpenMeteoPayload(om, displayName, targetLoc.lat, targetLoc.lon);
+            if (parsedOm) return parsedOm;
+          } catch (_) {}
+        }
+
+        // 4. Auto IP CMA location fallback
+        var autoRes = await sdk.proxy('cmaAuto', { method: 'GET' });
+        var parsedAuto = parseCMAPayload(autoRes, displayName);
+        if (parsedAuto) return parsedAuto;
+        throw new Error('暂无法获取天气数据');
+      }
+
+      async function resolveTargetLocation() {
+        if (app.savedLoc && (app.savedLoc.stationId || app.savedLoc.lat || app.savedLoc.lon)) {
+          return app.savedLoc;
+        }
+        var cfgCity = String(app.config.city || '').trim();
+        if (!cfgCity) return null; // auto IP via cmaAuto
+        var key = cfgCity.toLowerCase();
+        var major = MAJOR_CMA[key] || MAJOR_CMA[stripSuffix(cfgCity).toLowerCase()];
+        if (major) return major;
+        var matches = await searchCities(cfgCity);
+        return matches.length > 0 ? matches[0] : null;
+      }
+
+      async function syncWeather(manual) {
+        if (app.loading) return;
+        app.loading = true;
+        try {
+          var targetLoc = await resolveTargetLocation();
+          var customLabel = String(app.config.label || '').trim();
+          var data = await fetchWeatherFor(targetLoc, customLabel);
+          app.weather = data;
+          if (!app.isGuest) {
+            sdk.kv.set(KV_CACHE, data).catch(function () {});
+          }
+          if (manual) sdk.toast('天气已更新：' + data.city);
+        } catch (err) {
+          if (manual) sdk.toast((err && err.message) || '刷新天气失败', true);
+        } finally {
+          app.loading = false;
+          render();
+        }
+      }
+
+      function buildDetailTags(w) {
+        var tags = [];
+        if (!w) return tags;
+        if (asBool(app.config.show_feels_like, true)) tags.push('体感 ' + formatTemp(w.feelsLikeC));
+        if (asBool(app.config.show_humidity, true)) tags.push('湿度 ' + w.humidity + '%');
+        if (asBool(app.config.show_hilo, true)) tags.push(formatTemp(w.tempMin) + '~' + formatTemp(w.tempMax));
+        if (asBool(app.config.show_wind, false)) tags.push('风 ' + w.windKmh + 'km/h');
+        if (asBool(app.config.show_precip, false)) tags.push('降水 ' + w.precipProb + '%');
+        if (asBool(app.config.show_pressure, false)) tags.push(w.pressureHpa + 'hPa');
+        return tags;
+      }
+
+      function renderPickerHtml() {
+        if (!app.pickerOpen || app.isGuest) return '';
+        var chips = app.pickerResults.map(function (r, i) {
+          return '<button type="button" class="picker-chip" data-pick="' + i + '">' + escHtml(r.display || r.name) + '</button>';
+        }).join('');
+        return ''
+          + '<div class="city-picker">'
+          +   '<div class="picker-row">'
+          +     '<input id="pickerInput" class="picker-input" type="text" value="' + escHtml(app.pickerQuery) + '" placeholder="输入城市/区县名搜索，如 杭州、朝阳、Tokyo" />'
+          +     '<button id="btnSearchCity" type="button" class="picker-btn primary">' + (app.pickerBusy ? '...' : '搜索') + '</button>'
+          +     '<button id="btnAutoCity" type="button" class="picker-btn" title="自动 IP 定位">定位</button>'
+          +     '<button id="btnClosePicker" type="button" class="picker-btn">✕</button>'
+          +   '</div>'
+          +   (chips ? '<div class="picker-results">' + chips + '</div>' : '')
+          + '</div>';
+      }
+
+      function render() {
+        var w = app.weather;
+        var styleMode = String(app.config.style || 'standard').trim().toLowerCase();
+        var cityDisplay = String(app.config.label || '').trim() || (w && w.city) || String(app.config.city || '').trim() || '上海';
+        var detailTags = buildDetailTags(w);
+        var forecastCount = getForecastDays();
+        var slots = (w && Array.isArray(w.daily) && forecastCount > 0) ? w.daily.slice(0, forecastCount) : [];
+        var iconHtml = weatherIconSvg(w ? w.kind : 'cloud', w ? w.isDay : true);
+
+        var html = '';
+        if (styleMode === 'banner') {
+          var now = new Date();
+          var hh = String(now.getHours()).padStart(2, '0');
+          var mm = String(now.getMinutes()).padStart(2, '0');
+          var dateStr = (now.getMonth() + 1) + '月' + now.getDate() + '日 周' + WEEKDAYS[now.getDay()];
+          var customCopy = String(app.config.custom_text || '').trim() || ('此刻 · ' + cityDisplay);
+          var rightMeta = detailTags.length > 0
+            ? detailTags.slice(0, 2).join(' · ')
+            : slots.map(function (s) { return s.label + ' ' + formatTemp(s.tempMax); }).join(' · ');
+
+          html = ''
+            + '<div class="banner-top">'
+            +   '<div class="banner-copy">' + escHtml(customCopy) + '</div>'
+            +   '<div class="banner-clock">'
+            +     '<div class="banner-time">' + hh + ':' + mm + '</div>'
+            +     '<div class="banner-date banner-muted">' + dateStr + '</div>'
+            +   '</div>'
+            + '</div>'
+            + '<div class="banner-bottom">'
+            +   '<div class="banner-weather-left">'
+            +     '<span style="display:inline-flex;flex-shrink:0;">' + iconHtml + '</span>'
+            +     '<span style="font-weight:600;font-size:14px;font-variant-numeric:tabular-nums;">' + (w ? formatTemp(w.tempC) : '--°') + '</span>'
+            +     '<span id="cityTrigger" class="cond-city" title="' + (app.isGuest ? '' : '点击切换城市') + '">' + escHtml(w ? (w.cond + ' · ' + cityDisplay) : '加载中...') + '</span>'
+            +   '</div>'
+            +   '<span class="banner-muted" style="font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:46%;">' + escHtml(rightMeta) + '</span>'
+            + '</div>'
+            + renderPickerHtml();
+        } else {
+          var slotsHtml = slots.length > 0
+            ? '<div class="slots">' + slots.map(function (s) {
+                return '<div class="slot-pill"><div class="slot-label">' + escHtml(s.label) + '</div><div class="slot-temp">' + formatTemp(s.tempMax) + '</div></div>';
+              }).join('') + '</div>'
+            : '';
+
+          html = ''
+            + '<div class="std-row">'
+            +   '<div class="std-left">'
+            +     '<div id="iconTrigger" class="w-icon-box" title="点击刷新天气" style="cursor:pointer;">' + iconHtml + '</div>'
+            +     '<div class="std-info">'
+            +       '<div class="temp-line">'
+            +         '<span class="temp-val">' + (w ? formatTemp(w.tempC) : '--°') + '</span>'
+            +         '<span id="cityTrigger" class="cond-city" title="' + (app.isGuest ? '' : '点击切换城市') + '">' + escHtml(w ? (w.cond + ' · ' + cityDisplay) : '加载中...') + '</span>'
+            +       '</div>'
+            +       '<div class="detail-line" title="' + escHtml(detailTags.join(' · ')) + '">' + escHtml(w ? (detailTags.length ? detailTags.slice(0, 3).join(' · ') : cityDisplay) : '正在同步天气') + '</div>'
+            +     '</div>'
+            +   '</div>'
+            +   slotsHtml
+            + '</div>'
+            + renderPickerHtml();
+        }
+
+        rootEl.innerHTML = html;
+
+        var iconTrigger = document.getElementById('iconTrigger');
+        if (iconTrigger) {
+          iconTrigger.onclick = function () { syncWeather(true); };
+        }
+        var cityTrigger = document.getElementById('cityTrigger');
+        if (cityTrigger && !app.isGuest) {
+          cityTrigger.onclick = function () {
+            app.pickerOpen = !app.pickerOpen;
+            render();
+            if (app.pickerOpen) {
+              var inp = document.getElementById('pickerInput');
+              if (inp) inp.focus();
+            }
+          };
+        }
+
+        if (app.pickerOpen) {
+          var pickerInput = document.getElementById('pickerInput');
+          var btnSearch = document.getElementById('btnSearchCity');
+          var btnAuto = document.getElementById('btnAutoCity');
+          var btnClose = document.getElementById('btnClosePicker');
+
+          var doSearch = async function () {
+            app.pickerQuery = pickerInput ? pickerInput.value.trim() : '';
+            if (!app.pickerQuery) return;
+            app.pickerBusy = true;
+            render();
+            app.pickerResults = await searchCities(app.pickerQuery);
+            app.pickerBusy = false;
+            if (app.pickerResults.length === 0) sdk.toast('未找到匹配城市', true);
+            render();
+          };
+
+          if (pickerInput) {
+            pickerInput.oninput = function () { app.pickerQuery = pickerInput.value; };
+            pickerInput.onkeydown = function (ev) { if (ev.key === 'Enter') doSearch(); };
+          }
+          if (btnSearch) btnSearch.onclick = doSearch;
+          if (btnClose) btnClose.onclick = function () { app.pickerOpen = false; render(); };
+          if (btnAuto) {
+            btnAuto.onclick = async function () {
+              app.savedLoc = null;
+              app.pickerOpen = false;
+              app.pickerResults = [];
+              await sdk.kv.delete(KV_LOCATION).catch(function () {});
+              syncWeather(true);
+            };
+          }
+          rootEl.querySelectorAll('[data-pick]').forEach(function (btn) {
+            btn.onclick = async function () {
+              var idx = Number(btn.getAttribute('data-pick'));
+              var picked = app.pickerResults[idx];
+              if (!picked) return;
+              app.savedLoc = picked;
+              app.pickerOpen = false;
+              app.pickerResults = [];
+              await sdk.kv.set(KV_LOCATION, picked).catch(function () {});
+              syncWeather(true);
+            };
+          });
+        }
+
+        requestAnimationFrame(function () { sdk.reportHeight(rootEl); });
+      }
+
+      function scheduleTimers() {
+        if (app.timerId) { clearInterval(app.timerId); app.timerId = null; }
+        app.timerId = setInterval(function () { syncWeather(false); }, getRefreshMin() * 60 * 1000);
+
+        if (app.clockId) { clearInterval(app.clockId); app.clockId = null; }
+        if (String(app.config.style || 'standard').trim().toLowerCase() === 'banner') {
+          app.clockId = setInterval(function () { render(); }, 15000);
+        }
+      }
+
+      async function bootstrap() {
+        if (!app.isGuest) {
+          var res = await Promise.all([
+            sdk.kv.get(KV_LOCATION).catch(function () { return null; }),
+            sdk.kv.get(KV_CACHE).catch(function () { return null; })
+          ]);
+          if (res[0] && res[0].found && res[0].value && typeof res[0].value === 'object') {
+            app.savedLoc = res[0].value;
+          }
+          if (res[1] && res[1].found && res[1].value && typeof res[1].value === 'object') {
+            app.weather = res[1].value;
+            render();
+          }
+        }
+        scheduleTimers();
+        var staleMs = getRefreshMin() * 60 * 1000;
+        if (!app.weather || !app.weather.updatedAt || (Date.now() - app.weather.updatedAt >= staleMs)) {
+          await syncWeather(false);
+        }
+      }
+
+      sdk.onTheme(function (st) {
+        app.theme = (st && st.theme) || 'dark';
+        app.cardless = Boolean(st && st.cardless);
+        app.isGuest = Boolean(st && st.isGuest);
+        app.config = (st && st.config && typeof st.config === 'object') ? st.config : {};
+
+        var cfgCity = String(app.config.city || '').trim();
+        if (!app.initialized) {
+          app.initialized = true;
+          app.lastCfgCity = cfgCity;
+          bootstrap();
+          return;
+        }
+        scheduleTimers();
+        if (cfgCity !== app.lastCfgCity) {
+          app.lastCfgCity = cfgCity;
+          app.savedLoc = null;
+          if (!app.isGuest) sdk.kv.delete(KV_LOCATION).catch(function () {});
+          syncWeather(false);
+        } else {
+          render();
+        }
+      });
+
+      sdk.observeHeight(rootEl);
+      render();
+      sdk.ready();
+
+      setTimeout(function () {
+        if (!app.initialized) {
+          app.initialized = true;
+          app.lastCfgCity = String(app.config.city || '').trim();
+          bootstrap();
+        }
+      }, 500);
+    })();
+  </script>
+</body>
+</html>

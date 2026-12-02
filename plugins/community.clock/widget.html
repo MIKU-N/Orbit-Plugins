@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <link rel="stylesheet" href="/api/sdk/orbit-plugin.css" />
+  <script src="/api/sdk/orbit-plugin.js"></script>
+  <style>
+    .clock-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 6px 4px;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .time-row {
+      display: inline-flex;
+      align-items: baseline;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .time-text {
+      font-size: clamp(44px, 18vw, 68px);
+      font-weight: 300;
+      line-height: 1.04;
+      letter-spacing: -0.03em;
+      font-variant-numeric: tabular-nums;
+      color: var(--ink);
+    }
+
+    .ampm {
+      font-size: 13px;
+      font-weight: 500;
+      letter-spacing: 0.04em;
+      color: var(--ink-muted);
+    }
+
+    .date-text {
+      margin-top: 6px;
+      font-size: 13px;
+      font-weight: 400;
+      line-height: 1.3;
+      color: var(--ink-muted);
+    }
+
+    :root[data-cardless="true"] .time-text {
+      color: var(--hero-ink);
+      text-shadow: var(--hero-shadow);
+    }
+
+    :root[data-cardless="true"] .ampm,
+    :root[data-cardless="true"] .date-text {
+      color: var(--hero-ink-muted);
+      text-shadow: var(--hero-shadow);
+    }
+  </style>
+</head>
+<body>
+  <div id="root" class="clock-wrap" title="点击切换秒数显示">
+    <div class="time-row">
+      <span id="timeText" class="time-text">--:--</span>
+      <span id="ampmText" class="ampm" style="display:none;"></span>
+    </div>
+    <div id="dateText" class="date-text"></div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      var sdk = window.OrbitPluginSDK;
+      var rootEl = document.getElementById('root');
+      var timeEl = document.getElementById('timeText');
+      var ampmEl = document.getElementById('ampmText');
+      var dateEl = document.getElementById('dateText');
+      var WEEKDAYS = ['日', '一', '二', '三', '四', '五', '六'];
+      var LOCAL_KEY = 'orbit_clock_show_seconds';
+
+      var state = {
+        config: {},
+        isGuest: false,
+        secondsOverride: null
+      };
+
+      function asBool(v, fallback) {
+        if (v === undefined || v === null || v === '') return fallback;
+        if (typeof v === 'boolean') return v;
+        if (typeof v === 'string') {
+          var low = v.trim().toLowerCase();
+          if (low === 'true' || low === '1') return true;
+          if (low === 'false' || low === '0') return false;
+        }
+        return Boolean(v);
+      }
+
+      function showSecondsEnabled() {
+        if (state.secondsOverride !== null) return state.secondsOverride;
+        return asBool(state.config.show_seconds, false);
+      }
+
+      function tick() {
+        var now = new Date();
+        var rawH = now.getHours();
+        var use12h = asBool(state.config.use_12h, false);
+        var h = rawH;
+        if (use12h) {
+          ampmEl.textContent = rawH >= 12 ? 'PM' : 'AM';
+          ampmEl.style.display = 'inline';
+          h = rawH % 12 || 12;
+        } else {
+          ampmEl.style.display = 'none';
+        }
+        var hh = String(h).padStart(2, '0');
+        var mm = String(now.getMinutes()).padStart(2, '0');
+        var ss = String(now.getSeconds()).padStart(2, '0');
+        timeEl.textContent = showSecondsEnabled() ? (hh + ':' + mm + ':' + ss) : (hh + ':' + mm);
+
+        if (asBool(state.config.show_date, true)) {
+          dateEl.style.display = 'block';
+          dateEl.textContent = (now.getMonth() + 1) + '月' + now.getDate() + '日 星期' + WEEKDAYS[now.getDay()];
+        } else {
+          dateEl.style.display = 'none';
+        }
+      }
+
+      rootEl.addEventListener('click', function () {
+        var next = !showSecondsEnabled();
+        state.secondsOverride = next;
+        tick();
+        if (!state.isGuest) {
+          sdk.kv.set('show_seconds', next).catch(function () {});
+        } else {
+          try { localStorage.setItem(LOCAL_KEY, next ? '1' : '0'); } catch (_) {}
+        }
+      });
+
+      sdk.onTheme(function (st) {
+        state.config = (st && st.config && typeof st.config === 'object') ? st.config : {};
+        state.isGuest = Boolean(st && st.isGuest);
+        tick();
+        requestAnimationFrame(function () { sdk.reportHeight(rootEl); });
+      });
+
+      sdk.kv.get('show_seconds').then(function (res) {
+        if (res && res.found && typeof res.value === 'boolean') {
+          state.secondsOverride = res.value;
+          tick();
+        }
+      }).catch(function () {
+        try {
+          var local = localStorage.getItem(LOCAL_KEY);
+          if (local === '1' || local === '0') {
+            state.secondsOverride = local === '1';
+            tick();
+          }
+        } catch (_) {}
+      });
+
+      sdk.observeHeight(rootEl);
+      tick();
+      setInterval(tick, 1000);
+      sdk.ready();
+    })();
+  </script>
+</body>
+</html>

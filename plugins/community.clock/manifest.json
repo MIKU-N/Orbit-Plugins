@@ -1,0 +1,67 @@
+{
+  "id": "community.clock",
+  "name": "数字时钟",
+  "version": "1.0.0",
+  "author": "MIKU-N",
+  "category": "tools",
+  "tags": ["时钟", "时间", "极简"],
+  "minOrbitVersion": "0.2.3",
+  "description": "居中极简数字时钟与中文日期显示，默认无卡片悬浮样式，支持点击切换秒数与 12/24 小时制。",
+  "icon": "clock",
+  "tier": "community",
+  "source": "external",
+  "defaultEnabled": true,
+  "access": {
+    "minRole": "public",
+    "allowPublic": true,
+    "guest": {
+      "mode": "full"
+    },
+    "permissions": [
+      "kv"
+    ]
+  },
+  "style": {
+    "managed": true,
+    "supportsCardless": true,
+    "defaultCardless": true,
+    "hideHeader": true
+  },
+  "contributes": {
+    "widgets": [
+      {
+        "id": "main",
+        "layoutKey": "clock",
+        "label": "时钟",
+        "minW": 220,
+        "defaultW": 340,
+        "resizable": true,
+        "defaultVisible": true
+      }
+    ]
+  },
+  "external": {
+    "entry": "widget.html",
+    "renderMode": "iframe",
+    "configFields": [
+      {
+        "key": "show_seconds",
+        "label": "默认显示秒数",
+        "type": "boolean",
+        "defaultValue": "false"
+      },
+      {
+        "key": "use_12h",
+        "label": "使用 12 小时制",
+        "type": "boolean",
+        "defaultValue": "false"
+      },
+      {
+        "key": "show_date",
+        "label": "显示日期与星期",
+        "type": "boolean",
+        "defaultValue": "true"
+      }
+    ]
+  }
+}
