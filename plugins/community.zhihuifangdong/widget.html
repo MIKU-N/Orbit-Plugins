@@ -9,7 +9,7 @@
     .wrap {
       display: flex;
       flex-direction: column;
-      gap: 9px;
+      gap: 7px;
       padding: 2px 2px 4px;
     }
 
@@ -164,17 +164,17 @@
     .meters-grid {
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 8px;
+      gap: 7px;
     }
     .meters-grid.single {
       grid-template-columns: minmax(0, 1fr);
     }
 
     .meter-card {
-      padding: 10px 11px;
+      padding: 8px 10px;
       display: flex;
       flex-direction: column;
-      gap: 5px;
+      gap: 4px;
       min-width: 0;
     }
     .meter-card.span-full {
@@ -256,13 +256,13 @@
       line-height: 1.1;
     }
     .meter-num {
-      font-size: 22px;
+      font-size: 20px;
       font-weight: 700;
       letter-spacing: -0.02em;
       font-variant-numeric: tabular-nums;
     }
     .meter-card.span-full .meter-num {
-      font-size: 26px;
+      font-size: 24px;
     }
     .meter-unit {
       font-size: 11px;
@@ -288,8 +288,17 @@
       grid-template-columns: repeat(3, minmax(0, 1fr));
       gap: 6px;
       margin-top: 2px;
-      padding-top: 7px;
+      padding-top: 6px;
       border-top: 1px solid var(--glass-border);
+    }
+    .telemetry-bar {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 6px;
+      padding: 6px 10px;
+      border-radius: var(--radius-lg);
+      background: var(--pill-bg);
+      border: 1px solid var(--glass-border);
     }
     .tele-cell {
       display: flex;
@@ -859,14 +868,21 @@
         return { cls: 'ok', badge: '' };
       }
 
-      function renderElectricCard(m, spanFull) {
+      function renderTelemetryCells(m) {
+        return ''
+          + '<div class="tele-cell"><span class="tele-k">实时功率</span><span class="tele-v">' + (m.power !== null ? (Math.round(m.power) + ' W') : '--') + '</span></div>'
+          + '<div class="tele-cell"><span class="tele-k">电压</span><span class="tele-v">' + (m.voltage !== null ? (fmtNum(m.voltage, 1) + ' V') : '--') + '</span></div>'
+          + '<div class="tele-cell"><span class="tele-k">电流</span><span class="tele-v">' + (m.current !== null ? (fmtNum(m.current, 2) + ' A') : '--') + '</span></div>';
+      }
+
+      function renderElectricCard(m, spanFull, compactPaired) {
         var lv = levelFor(m.remaining, getLowKwhWarn());
         var valColor = lv.cls === 'danger' ? 'var(--danger)' : (lv.cls === 'warn' ? 'var(--warn)' : 'var(--ink)');
-        var hasTele = m.voltage !== null || m.current !== null || m.power !== null;
+        var hasTele = !compactPaired && (m.voltage !== null || m.current !== null || m.power !== null);
 
         var badges = '';
         if (lv.badge) {
-          badges += '<span class="badge ' + lv.cls + '">电量' + lv.badge + '</span>';
+          badges += '<span class="badge ' + lv.cls + '">' + (compactPaired ? lv.badge : ('电量' + lv.badge)) + '</span>';
         } else if (m.powerOn === true) {
           badges += '<span class="badge ok">合闸</span>';
         } else if (m.powerOn === false) {
@@ -875,17 +891,9 @@
 
         var metaParts = [];
         if (m.total !== null) metaParts.push('累计 ' + fmtNum(m.total, 1) + ' 度');
-        if (m.sn) metaParts.push('表号 ' + escHtml(m.sn));
+        if (!compactPaired && m.sn) metaParts.push('表号 ' + escHtml(m.sn));
 
-        var teleHtml = '';
-        if (hasTele) {
-          teleHtml = ''
-            + '<div class="telemetry-strip">'
-            +   '<div class="tele-cell"><span class="tele-k">实时功率</span><span class="tele-v">' + (m.power !== null ? (Math.round(m.power) + ' W') : '--') + '</span></div>'
-            +   '<div class="tele-cell"><span class="tele-k">电压</span><span class="tele-v">' + (m.voltage !== null ? (fmtNum(m.voltage, 1) + ' V') : '--') + '</span></div>'
-            +   '<div class="tele-cell"><span class="tele-k">电流</span><span class="tele-v">' + (m.current !== null ? (fmtNum(m.current, 2) + ' A') : '--') + '</span></div>'
-            + '</div>';
-        }
+        var teleHtml = hasTele ? ('<div class="telemetry-strip">' + renderTelemetryCells(m) + '</div>') : '';
 
         return ''
           + '<div class="orbit-motion-card meter-card' + (spanFull ? ' span-full' : '') + '">'
@@ -899,22 +907,28 @@
           +   '<div class="meter-value-row">'
           +     '<div class="meter-value">'
           +       '<span class="meter-num" style="color:' + valColor + '">' + fmtNum(m.remaining, 2) + '</span>'
-          +       '<span class="meter-unit">度 (kWh)</span>'
+          +       '<span class="meter-unit">' + (compactPaired ? '度' : '度 (kWh)') + '</span>'
           +     '</div>'
-          +     (metaParts.length ? '<div class="meter-meta">' + metaParts.join(' · ') + '</div>' : '')
+          +     (!compactPaired && metaParts.length ? '<div class="meter-meta">' + metaParts.join(' · ') + '</div>' : '')
           +   '</div>'
+          +   (compactPaired && metaParts.length ? '<div class="meter-meta">' + metaParts.join(' · ') + '</div>' : '')
           +   teleHtml
           + '</div>';
       }
 
-      function renderWaterCard(w, spanFull) {
+      function renderWaterCard(w, spanFull, compactPaired) {
         var lv = levelFor(w.remaining, getLowWaterWarn());
         var valColor = lv.cls === 'danger' ? 'var(--danger)' : (lv.cls === 'warn' ? 'var(--warn)' : 'var(--ink)');
-        var badgeHtml = lv.badge ? '<span class="badge ' + lv.cls + '">余量' + lv.badge + '</span>' : '';
+        var badgeHtml = lv.badge
+          ? '<span class="badge ' + lv.cls + '">' + (compactPaired ? lv.badge : ('余量' + lv.badge)) + '</span>'
+          : (compactPaired ? '<span class="badge ok">正常</span>' : '');
 
         var metaParts = [];
         if (w.total !== null) metaParts.push('累计 ' + fmtNum(w.total, 2) + ' 吨');
         if (w.sn) metaParts.push(escHtml(w.sn));
+        if (!metaParts.length && compactPaired) {
+          metaParts.push('阈值 ' + fmtNum(getLowWaterWarn(), 0) + ' 吨');
+        }
 
         return ''
           + '<div class="orbit-motion-card meter-card' + (spanFull ? ' span-full' : '') + '">'
@@ -986,17 +1000,21 @@
           } else {
             var cards = [];
             var singleCol = totalCards === 1;
-            var makeFirstElecFull = !singleCol && elecList.length === 1 && (waterList.length === 2 || (elecList[0] && (elecList[0].voltage !== null || elecList[0].power !== null)));
+            var isPairedElecWater = elecList.length === 1 && waterList.length === 1;
+            var makeFirstElecFull = !singleCol && !isPairedElecWater && elecList.length === 1 && (waterList.length >= 2 || (elecList[0] && (elecList[0].voltage !== null || elecList[0].power !== null)));
 
             elecList.forEach(function (m, idx) {
-              cards.push(renderElectricCard(m, makeFirstElecFull && idx === 0));
+              cards.push(renderElectricCard(m, makeFirstElecFull && idx === 0, isPairedElecWater));
             });
-            waterList.forEach(function (w, idx) {
-              var spanFull = !singleCol && elecList.length === 1 && waterList.length === 1 && makeFirstElecFull && idx === 0;
-              cards.push(renderWaterCard(w, spanFull));
+            waterList.forEach(function (w) {
+              cards.push(renderWaterCard(w, false, isPairedElecWater));
             });
 
             bodyHtml += '<div class="meters-grid' + (singleCol ? ' single' : '') + '">' + cards.join('') + '</div>';
+
+            if (isPairedElecWater && elecList[0] && (elecList[0].voltage !== null || elecList[0].current !== null || elecList[0].power !== null)) {
+              bodyHtml += '<div class="telemetry-bar">' + renderTelemetryCells(elecList[0]) + '</div>';
+            }
           }
         } else {
           bodyHtml = ''
