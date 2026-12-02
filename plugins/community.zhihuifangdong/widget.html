@@ -10,7 +10,7 @@
       display: flex;
       flex-direction: column;
       gap: 9px;
-      padding: 2px;
+      padding: 2px 2px 4px;
     }
 
     .topbar {
@@ -437,7 +437,9 @@
         authMode: '',
         timerId: null,
         initialized: false,
-        lastKnownPhone: null
+        lastKnownPhone: null,
+        lastConfigVersion: null,
+        pendingRelogin: false
       };
 
       var ICONS = {
@@ -629,7 +631,19 @@
       async function performLogin() {
         var res = await sdk.proxy('login', { method: 'POST' });
         if (res && res.success === false) {
-          throw new Error(res.message || res.msg || ('登录失败（' + (res.code || 'unknown') + '）'));
+          var code = String(res.code || '').trim();
+          var rawMsg = String(res.message || res.msg || '').trim();
+          var errMsg;
+          if (code === 'PASSWORD_ERROR') {
+            errMsg = '账号或密码错误（PASSWORD_ERROR）：请核对智慧房东 APP 登录密码（官方仅支持 8-20 位字母+数字，不含特殊符号；若平时仅用微信/验证码登录请先在 APP「忘记密码」设置密码，或改填手动 Bearer Token）';
+          } else {
+            errMsg = rawMsg
+              ? (code ? (rawMsg + '（' + code + '）') : rawMsg)
+              : ('登录失败（' + (code || 'unknown') + '）');
+          }
+          var loginErr = new Error(errMsg);
+          loginErr.code = code;
+          throw loginErr;
         }
         var token = extractToken(res);
         if (!token) {
@@ -701,10 +715,18 @@
           }
 
           var didLogin = false;
+          var deferredLoginErr = null;
           if (phone) {
             if (!savedToken || isTokenExpiringSoon(savedToken, 300)) {
-              await performLogin();
-              didLogin = true;
+              try {
+                await performLogin();
+                didLogin = true;
+              } catch (loginErr) {
+                // 若同时配置了手动 Bearer Token，允许清理旧 auth_token 后尝试回退到手动 Token
+                await sdk.kv.delete(KV_TOKEN).catch(function () {});
+                deferredLoginErr = loginErr;
+                app.authMode = '手动 Token';
+              }
             } else {
               app.authMode = '账号登录';
             }
@@ -716,6 +738,9 @@
           try {
             houseRes = await sdk.proxy('house', { method: 'GET' });
             if (houseRes && houseRes.success === false) {
+              if (deferredLoginErr) {
+                throw deferredLoginErr;
+              }
               if (isAuthFailure(null, houseRes) && phone && !didLogin) {
                 await sdk.kv.delete(KV_TOKEN).catch(function () {});
                 await performLogin();
@@ -724,6 +749,9 @@
               }
             }
           } catch (err) {
+            if (deferredLoginErr) {
+              throw deferredLoginErr;
+            }
             if (isAuthFailure(err, null) && phone && !didLogin) {
               await sdk.kv.delete(KV_TOKEN).catch(function () {});
               await performLogin();
@@ -771,6 +799,10 @@
         } finally {
           app.loading = false;
           render();
+          if (app.pendingRelogin) {
+            app.pendingRelogin = false;
+            fetchData({ manual: false, forceRelogin: true });
+          }
         }
       }
 
@@ -983,11 +1015,11 @@
         }
         var btnRetrySetup = document.getElementById('btnRetrySetup');
         if (btnRetrySetup) {
-          btnRetrySetup.onclick = function () { fetchData({ manual: true }); };
+          btnRetrySetup.onclick = function () { fetchData({ manual: true, forceRelogin: true }); };
         }
         var btnRetryErr = document.getElementById('btnRetryErr');
         if (btnRetryErr) {
-          btnRetryErr.onclick = function () { fetchData({ manual: true }); };
+          btnRetryErr.onclick = function () { fetchData({ manual: true, forceRelogin: true }); };
         }
         var houseSelect = document.getElementById('houseSelect');
         if (houseSelect) {
@@ -1030,6 +1062,7 @@
 
       sdk.onTheme(function (st) {
         var nextCfg = (st && st.config && typeof st.config === 'object') ? st.config : {};
+        var nextCfgVer = (st && typeof st.configVersion === 'number') ? st.configVersion : null;
         var prevRefresh = getRefreshMinutes();
         var prevKwh = getLowKwhWarn();
         var prevWater = getLowWaterWarn();
@@ -1039,6 +1072,7 @@
         if (!app.initialized) {
           app.initialized = true;
           app.lastKnownPhone = curPhone;
+          app.lastConfigVersion = nextCfgVer;
           bootstrap();
           return;
         }
@@ -1046,9 +1080,20 @@
         if (getRefreshMinutes() !== prevRefresh) {
           scheduleAutoRefresh();
         }
-        if (curPhone !== app.lastKnownPhone) {
-          app.lastKnownPhone = curPhone;
-          fetchData({ manual: false, forceRelogin: true });
+
+        var cfgChanged = (curPhone !== app.lastKnownPhone)
+          || (nextCfgVer !== null && app.lastConfigVersion !== null && nextCfgVer !== app.lastConfigVersion);
+        app.lastKnownPhone = curPhone;
+        if (nextCfgVer !== null) {
+          app.lastConfigVersion = nextCfgVer;
+        }
+
+        if (cfgChanged) {
+          if (app.loading) {
+            app.pendingRelogin = true;
+          } else {
+            fetchData({ manual: false, forceRelogin: true });
+          }
           return;
         }
         if (getLowKwhWarn() !== prevKwh || getLowWaterWarn() !== prevWater) {

@@ -1,11 +1,11 @@
 {
   "id": "community.zhihuifangdong",
   "name": "施王智慧房东",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "author": "MIKU-N",
   "category": "life",
   "tags": ["水电", "智慧房东", "生活"],
-  "minOrbitVersion": "0.2.3",
+  "minOrbitVersion": "0.3.0",
   "description": "查询施王智慧房东剩余电量、冷水/热水余量与实时电表遥测，支持手机号+密码服务端加密登录与自动续期。",
   "icon": "zap",
   "tier": "community",
@@ -55,7 +55,7 @@
         "label": "密码（服务端 MD5 加密登录，不明文下发）",
         "type": "password",
         "secret": true,
-        "placeholder": "施王智慧房东 APP 登录密码"
+        "placeholder": "智慧房东 APP 密码（官方规则 8-20 位字母+数字）"
       },
       {
         "key": "manual_token",
@@ -94,6 +94,8 @@
           "Content-Type": "application/x-www-form-urlencoded;charset=UTF-8",
           "Accept": "*/*",
           "Accept-Language": "zh-CN,zh-Hans;q=0.9",
+          "Language": "zh-CN",
+          "Time-Zone": "Asia/Shanghai",
           "User-Agent": "Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 Html5Plus/1.0 (Immersed/44) uni-app"
         },
         "body": "username={{url:trim:phone}}&password={{md5:password}}&edition=1",
@@ -106,6 +108,8 @@
           "Authorization": "Bearer {{trim:auth_token|manual_token}}",
           "Accept": "*/*",
           "Accept-Language": "zh-CN,zh-Hans;q=0.9",
+          "Language": "zh-CN",
+          "Time-Zone": "Asia/Shanghai",
           "User-Agent": "Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 Html5Plus/1.0 (Immersed/44) uni-app"
         },
         "timeoutMs": 10000
@@ -117,6 +121,8 @@
           "Authorization": "Bearer {{trim:auth_token|manual_token}}",
           "Accept": "*/*",
           "Accept-Language": "zh-CN,zh-Hans;q=0.9",
+          "Language": "zh-CN",
+          "Time-Zone": "Asia/Shanghai",
           "User-Agent": "Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 Html5Plus/1.0 (Immersed/44) uni-app"
         },
         "timeoutMs": 10000
