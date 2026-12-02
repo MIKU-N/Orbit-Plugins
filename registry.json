@@ -3,8 +3,99 @@
   "name": "Orbit 社区插件市场",
   "description": "Orbit 官方维护的社区扩展插件源，支持在组件中心一键安装与更新。",
   "repo": "MIKU-N/Orbit-Plugins",
-  "updatedAt": "2026-12-02T15:36:53Z",
+  "updatedAt": "2026-12-02T15:51:36Z",
   "plugins": [
+    {
+      "id": "community.clock",
+      "name": "数字时钟",
+      "version": "1.0.0",
+      "description": "居中极简数字时钟与中文日期显示，默认无卡片悬浮样式，支持点击切换秒数与 12/24 小时制。",
+      "author": "MIKU-N",
+      "icon": "clock",
+      "category": "tools",
+      "tags": [
+        "时钟",
+        "时间",
+        "极简"
+      ],
+      "minOrbitVersion": "0.2.3",
+      "renderMode": "iframe",
+      "permissions": [
+        "kv"
+      ],
+      "proxyHosts": [],
+      "hasConfigFields": true,
+      "hasSecretFields": false,
+      "downloadPath": "dist/community.clock-1.0.0.zip",
+      "sha256": "e622148c407c9a0205a9299e9804a76396c6e9bb2fbd5d119765a693bdd46a75",
+      "sizeBytes": 3091,
+      "homepage": "https://github.com/MIKU-N/Orbit-Plugins/tree/main/plugins/community.clock",
+      "updatedAt": "2026-12-02T15:51:36Z"
+    },
+    {
+      "id": "community.hitokoto",
+      "name": "每日一言",
+      "version": "1.0.0",
+      "description": "支持在线一言 API、自定义文案接口与 24 条精选内置语录库，支持自动轮播、点击切换与出处展示。",
+      "author": "MIKU-N",
+      "icon": "quote",
+      "category": "life",
+      "tags": [
+        "一言",
+        "语录",
+        "文案"
+      ],
+      "minOrbitVersion": "0.2.3",
+      "renderMode": "iframe",
+      "permissions": [
+        "http:proxy"
+      ],
+      "proxyHosts": [
+        "*",
+        "v1.hitokoto.cn"
+      ],
+      "hasConfigFields": true,
+      "hasSecretFields": false,
+      "downloadPath": "dist/community.hitokoto-1.0.0.zip",
+      "sha256": "c2494ff59420406eb0d11784efe290740299ae209a1218dd077dc31870c27e59",
+      "sizeBytes": 5856,
+      "homepage": "https://github.com/MIKU-N/Orbit-Plugins/tree/main/plugins/community.hitokoto",
+      "updatedAt": "2026-12-02T15:51:36Z"
+    },
+    {
+      "id": "community.weather",
+      "name": "实时天气",
+      "version": "1.0.0",
+      "description": "免 Token 支持中国气象局（CMA）与 Open-Meteo 全球天气，可选彩云天气数据源，支持经典预报与文案时钟双样式及卡片内快捷切换城市。",
+      "author": "MIKU-N",
+      "icon": "cloud-sun",
+      "category": "life",
+      "tags": [
+        "天气",
+        "预报",
+        "中国气象局",
+        "彩云天气"
+      ],
+      "minOrbitVersion": "0.2.3",
+      "renderMode": "iframe",
+      "permissions": [
+        "http:proxy",
+        "kv"
+      ],
+      "proxyHosts": [
+        "api.caiyunapp.com",
+        "api.open-meteo.com",
+        "geocoding-api.open-meteo.com",
+        "weather.cma.cn"
+      ],
+      "hasConfigFields": true,
+      "hasSecretFields": true,
+      "downloadPath": "dist/community.weather-1.0.0.zip",
+      "sha256": "05d022b782a32eb8d6755c5162c5ae395fe2c69bee31ca65d0cc3ab543b9866a",
+      "sizeBytes": 12119,
+      "homepage": "https://github.com/MIKU-N/Orbit-Plugins/tree/main/plugins/community.weather",
+      "updatedAt": "2026-12-02T15:51:36Z"
+    },
     {
       "id": "community.zhihuifangdong",
       "name": "施王智慧房东",
